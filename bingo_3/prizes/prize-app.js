@@ -1,12 +1,12 @@
-import {createSubmissionLifecycle,forgetSubmission} from './submission-client.js?v=20261104-debug3';
+import {createSubmissionLifecycle,forgetSubmission} from './submission-client.js?v=20261202-poster';
 import {createPackEditor} from './pack-editor.js?v=20261106-gift-prefill';
 import {createThumbnailUploader} from './image-upload.js?v=20261106-quality90';
 import {renderPrizeCard,getCardTheme,layoutAward} from './card-render.js?v=20261104-debug3';
 import {createLayers} from './layers.js?v=20261106-editor';
-import {normalizeBoothUrl,parseProduct,buildPrefillUrl,createSummary,validateGiftUrls,validateFields,CARD_TEXT_LIMITS} from './prize-core.js?v=20261106-gift-prefill';
+import {normalizeBoothUrl,parseProduct,buildPrefillUrl,createSummary,validateGiftUrls,validateFields,CARD_TEXT_LIMITS} from './prize-core.js?v=20261202-poster';
 
 const $ = id => document.getElementById(id);
-const fields = {productUrl:'booth-url',productName:'product-name',shopName:'shop-name',providerName:'provider-name',contact:'provider-contact',awardName:'award-name',price:'reference-price',clusterId:'cluster-id',category:'product-category',platform:'product-platform'};
+const fields = {productUrl:'booth-url',productName:'product-name',shopName:'shop-name',providerName:'provider-name',contact:'provider-contact',awardName:'award-name',price:'reference-price',clusterId:'cluster-id',category:'product-category',platform:'product-platform',posterLink:'poster-link'};
 let config = {}, product = null, sourceVersion = 0, requestVersion = 0;
 const remoteImages=new Map();
 let imageSaved = false;
@@ -261,6 +261,7 @@ lifecycle=createSubmissionLifecycle({endpoint:()=>config.imageUploadEndpoint,
     $('auto-sync').checked=false;clearTimeout(syncTimer);++sourceVersion;product=null;$('product-images').replaceChildren();
     for(const [key,id]of Object.entries(fields))$(id).value=snapshot.values[key]||'';
     restoredDescription=snapshot.values.description||'';
+    $('poster-restore-status').textContent=snapshot.posterProvided?'登録済みのポスターを引き継ぎます。差し替える場合は、下のGoogleフォームで新しい画像を選択してください。':'ポスター画像は、下のGoogleフォームから任意でアップロードできます。';
     $('guest-request').checked=snapshot.values.guestRequest==='希望します';$('prize-kind').value=snapshot.kind;
     packEditor.restore(snapshot.kind==='pack'?snapshot.items:[],gifts);$('booth-gift-url').value=snapshot.kind==='single'?(gifts[0]||''):'';
     await layerEditor.restoreState(snapshot.layers);update();

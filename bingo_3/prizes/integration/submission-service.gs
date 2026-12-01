@@ -10,8 +10,8 @@ function submissionRoot_(key){var parsed=submissionKey_(key,'B3E'),file=submissi
 function submissionActive_(book,key){var sheet=book.getSheetByName('景品受取管理');if(!sheet)return false;var rows=sheet.getDataRange().getValues();return rows.some(function(r){return r[6]===key&&r[0]==='有効';});}
 function submissionSnapshot_(data){
   if(!data||data.v!==1||!data.values||!Array.isArray(data.layers)||!data.layers.length||data.layers.length>12)throw Error('INVALID');
-  var allowed=['productUrl','productName','shopName','providerName','contact','awardName','price','clusterId','category','platform','guestRequest','description'],values={};
-  allowed.forEach(function(k){values[k]=String(data.values[k]||'').slice(0,k==='description'?3000:250);});
+  var allowed=['productUrl','productName','shopName','providerName','contact','awardName','price','clusterId','category','platform','guestRequest','description','posterLink'],values={};
+  allowed.forEach(function(k){values[k]=String(data.values[k]||'').slice(0,k==='description'?3000:k==='posterLink'?2000:250);});
   var layers=data.layers.map(function(l){
     if(!l||['image','text'].indexOf(l.type)<0)throw Error('INVALID');
     var fonts=['Mochiy Pop One','M PLUS Rounded 1c','M PLUS 2','Dela Gothic One'];
@@ -43,8 +43,9 @@ function submissionPost_(request){
       var parts=root.rowKey.split(':'),sheet=book.getSheets().filter(function(s){return String(s.getSheetId())===parts[0];})[0];if(!sheet)throw Error('NOT_FOUND');
       var headers=sheet.getRange(1,1,1,sheet.getLastColumn()).getValues()[0],row=sheet.getRange(Number(parts[1]),1,1,headers.length).getValues()[0];
       var read=function(name){var i=headers.indexOf(name);return i<0?'':String(row[i]==null?'':row[i]);};
-      var map={productName:'景品名',shopName:'景品元名',providerName:'応募者名',awardName:'賞の名前',price:'参考価格',clusterId:'clusterユーザーID',contact:'Xアカウント',category:'タグ1',platform:'タグ2',guestRequest:'イベントゲスト枠希望',productUrl:'商品URL(任意)',description:'その他'};
+      var map={productName:'景品名',shopName:'景品元名',providerName:'応募者名',awardName:'賞の名前',price:'参考価格',clusterId:'clusterユーザーID',contact:'Xアカウント',category:'タグ1',platform:'タグ2',guestRequest:'イベントゲスト枠希望',productUrl:'商品URL(任意)',description:'その他',posterLink:'掲載リンク（任意）'};
       Object.keys(map).forEach(function(k){snapshot.values[k]=read(map[k]);if(k==='guestRequest'&&!snapshot.values[k])snapshot.values[k]=read('ゲスト枠希望');});
+      snapshot.posterProvided=Boolean(read('掲載用ポスター画像（任意）'));
       return imageJson_({ok:true,snapshot:snapshot,gifts:read('ギフトURL').split(/\r?\n/).map(function(s){return s.trim();}).filter(Boolean),revision:root.revision});
     }
     if(request.action!=='saveSubmissionDraft')throw Error('INVALID');
@@ -82,7 +83,13 @@ function onPrizeSubmissionLifecycle_(e){
       var gifts=read('ギフトURL').split(/\r?\n/).map(function(s){return s.trim();}).filter(Boolean).map(receiptGift_),pack=receiptPack_(internal.packData||'');
       if(new Set(gifts).size!==gifts.length||!gifts.length||gifts.length>10||(pack?pack.length!==gifts.length:gifts.length!==1))throw Error('ギフトURLの件数・重複をご確認ください。');
       if(!/^bingo-image:[a-f0-9-]{36}$/.test(internal.imageId||''))throw Error('画像IDをご確認ください。');
-      if(root.rowKey){var parts=root.rowKey.split(':'),oldSheet=book.getSheets().filter(function(s){return String(s.getSheetId())===parts[0];})[0];if(oldSheet){var oldHeaders=oldSheet.getRange(1,1,1,oldSheet.getLastColumn()).getValues()[0];oldSheet.getRange(Number(parts[1]),ensurePrizeColumn_(oldSheet,oldHeaders,'投稿状態')).setValue('差替済み');}
+      if(root.rowKey){var parts=root.rowKey.split(':'),oldSheet=book.getSheets().filter(function(s){return String(s.getSheetId())===parts[0];})[0];if(oldSheet){var oldHeaders=oldSheet.getRange(1,1,1,oldSheet.getLastColumn()).getValues()[0];
+        var posterColumn=headers.indexOf('掲載用ポスター画像（任意）'),oldPosterColumn=oldHeaders.indexOf('掲載用ポスター画像（任意）');
+        if(posterColumn>=0&&oldPosterColumn>=0&&!read('掲載用ポスター画像（任意）')){
+          var previousPoster=oldSheet.getRange(Number(parts[1]),oldPosterColumn+1).getValues()[0][0];
+          if(previousPoster)sheet.getRange(row,posterColumn+1).setValue(previousPoster);
+        }
+        oldSheet.getRange(Number(parts[1]),ensurePrizeColumn_(oldSheet,oldHeaders,'投稿状態')).setValue('差替済み');}
         var management=book.getSheetByName('景品受取管理');if(management){var receipts=management.getDataRange().getValues();receipts.forEach(function(r,i){if(i&&r[6]===root.rowKey)management.getRange(i+1,1).setValue('停止');});}}
       root.latestDraft=internal.draftId;root.rowKey=sheet.getSheetId()+':'+row;root.revision++;root.email=email;
       submissionWrite_(loaded.file,root);meta.state='submitted';meta.message='';draftFile.setDescription(JSON.stringify(meta));sheet.getRange(row,statusCol).setValue('有効');return true;
