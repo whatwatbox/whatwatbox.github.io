@@ -7,11 +7,13 @@ export function validatePosterImage({ size, type, width, height }) {
   if (width > 1200 || height > 1600) throw Error('ポスターは最大1200×1600pxにしてください。');
 }
 
-export function createPosterSelection(input, output, onChange) {
+export function createPosterSelection(input, output, onChange, preview) {
   let data = '', error = '', loading = false, version = 0;
+  function showPreview(value) { if (!preview) return; preview.hidden=!value; if(value) preview.src=value; else preview.removeAttribute('src'); }
   input.addEventListener('change', async () => {
     const current = ++version;
     data = ''; error = ''; loading = true;
+    showPreview('');
     const file = input.files?.[0];
     if (!file) { loading = false; output.textContent = '画像未選択'; onChange(); return; }
     try {
@@ -28,6 +30,7 @@ export function createPosterSelection(input, output, onChange) {
       });
       if (current !== version) return;
       data = encoded;
+      showPreview(data);
       output.textContent = file.name + ' を選択しました。フォームへの反映時に保存します。';
     } catch (failure) {
       if (current !== version) return;
@@ -43,6 +46,6 @@ export function createPosterSelection(input, output, onChange) {
       if (error) throw Error(error);
       return data;
     },
-    reset() { ++version; data = ''; error = ''; loading = false; input.value = ''; },
+    reset() { ++version; data = ''; error = ''; loading = false; input.value = ''; showPreview(''); },
   };
 }

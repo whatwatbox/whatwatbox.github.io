@@ -1,4 +1,4 @@
-import {createPosterSelection} from './poster-image.js?v=20261202-portrait';
+import {createPosterSelection} from './poster-image.js?v=20261202-preview';
 import {createSubmissionLifecycle,forgetSubmission} from './submission-client.js?v=20261202-poster';
 import {createPackEditor} from './pack-editor.js?v=20261106-gift-prefill';
 import {createThumbnailUploader} from './image-upload.js?v=20261106-quality90';
@@ -16,7 +16,7 @@ const layerEditor=createLayers(canvas,draw);
 let packEditor,lifecycle,restoredDescription='',restoredPoster=false;
 function updatePosterLink(){let selected=false;try{selected=Boolean(posterSelection.getData());}catch{}const allowed=!$('poster-remove').checked&&(restoredPoster||selected);$('poster-link').disabled=!allowed;if(!allowed)$('poster-link').value='';}
 
-const posterSelection=createPosterSelection($('poster-file'),$('poster-file-status'),()=>{updatePosterLink();queueSync();});
+const posterSelection=createPosterSelection($('poster-file'),$('poster-file-status'),()=>{updatePosterLink();queueSync();},$('poster-preview'));
 $('poster-remove').addEventListener('change',()=>{if($('poster-remove').checked){posterSelection.reset();$('poster-file-status').textContent='再投稿すると登録済みのポスターを削除します。';}updatePosterLink();queueSync();});
 $('poster-file').addEventListener('change',()=>{if($('poster-file').files.length)$('poster-remove').checked=false;});
 let syncTimer, latestImageData='',uploadThumbnail,syncVersion=0;
