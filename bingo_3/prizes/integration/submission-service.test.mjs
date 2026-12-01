@@ -9,6 +9,15 @@ const receiptBlob=c.Utilities.newBlob;c.Utilities.newBlob=(data,type,name)=>type
 const imageSource=fs.readFileSync(root+'image-upload-service.gs','utf8');vm.runInContext(imageSource.slice(imageSource.indexOf('function ensurePrizeColumn_'),imageSource.indexOf('function decodePrizeJpeg_')),c);
 source.getParent=()=>({getId:()=> 'sheet'});
 source.values[0].push('内部情報','修正用ID','メールアドレス','投稿状態','イベントゲスト枠希望','参考価格','掲載用ポスター画像（任意）','掲載リンク（任意）');
+vm.runInContext(fs.readFileSync(root+'poster-service.gs','utf8'),c);
+const originalGetFile=c.DriveApp.getFileById;
+const validPosterBytes=Array(32).fill(0);
+validPosterBytes.splice(0,8,137,80,78,71,13,10,26,10);
+validPosterBytes.splice(12,4,73,72,68,82);
+validPosterBytes.splice(16,8,0,0,4,176,0,0,6,64);
+c.DriveApp.getFileById=id=>['first','second'].includes(id)?{
+getSize:()=>32,getBlob:()=>({getBytes:()=>validPosterBytes})
+}:originalGetFile(id);
 vm.runInContext(fs.readFileSync(root+'submission-service.gs','utf8'),c);
 const snapshot={v:1,kind:'single',values:{productName:'景品',price:'0',giftUrl:'NEVER_STORE_THIS'},items:[],layers:[{type:'text',font:'Dela Gothic One',stroke:'#123456',text:'文字',color:'#ffffff',visible:true,x:50,y:50,size:36,opacity:100,rotation:0}]};
 const create=(extra={})=>c.submissionPost_({action:'saveSubmissionDraft',snapshot,...extra});
