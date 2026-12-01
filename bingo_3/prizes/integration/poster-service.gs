@@ -45,6 +45,7 @@ function saveSubmissionPoster_(data, draftId, root) {
 function applySubmissionPoster_(sheet, row, headers, read, draft, draftId) {
   var column = headers.indexOf('掲載用ポスター画像（任意）');
   if (column < 0) return;
+  if (draft.snapshot.posterRemove) { sheet.getRange(row,column+1).setValue(''); return; }
   var submitted = read('掲載用ポスター画像（任意）'), file;
   if (submitted) {
     var match = submitted.match(/^https:\/\/drive\.google\.com\/(?:open\?id=|file\/d\/)([A-Za-z0-9_-]+)/);

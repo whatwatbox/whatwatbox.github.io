@@ -1,4 +1,4 @@
-import {createPosterSelection} from './poster-image.js?v=20261202-portrait';
+import {createPosterSelection} from './poster-image.js?v=20261202-preview';
 import {createSubmissionLifecycle,forgetSubmission} from './submission-client.js?v=20261202-poster';
 import {createPackEditor} from './pack-editor.js?v=20261106-gift-prefill';
 import {createThumbnailUploader} from './image-upload.js?v=20261106-quality90';
@@ -13,14 +13,19 @@ const remoteImages=new Map();
 let imageSaved = false;
 const canvas = $('thumbnail-canvas'), ctx = canvas.getContext('2d');
 const layerEditor=createLayers(canvas,draw);
-let packEditor,lifecycle,restoredDescription='';
-const posterSelection=createPosterSelection($('poster-file'),$('poster-file-status'),queueSync);
+let packEditor,lifecycle,restoredDescription='',restoredPoster=false;
+function updatePosterLink(){let selected=false;try{selected=Boolean(posterSelection.getData());}catch{}const allowed=!$('poster-remove').checked&&(restoredPoster||selected);$('poster-link').disabled=!allowed;if(!allowed)$('poster-link').value='';}
+
+const posterSelection=createPosterSelection($('poster-file'),$('poster-file-status'),()=>{updatePosterLink();queueSync();},$('poster-preview'));
+$('poster-remove').addEventListener('change',()=>{if($('poster-remove').checked){posterSelection.reset();$('poster-file-status').textContent='再投稿すると登録済みのポスターを削除します。';}updatePosterLink();queueSync();});
+$('poster-file').addEventListener('change',()=>{if($('poster-file').files.length)$('poster-remove').checked=false;});
 let syncTimer, latestImageData='',uploadThumbnail,syncVersion=0;
 const values = () => ({...Object.fromEntries(Object.entries(fields).map(([name,id])=>[name,$(id).value.trim()])),guestRequest:$('cluster-id').value.trim()&&$('guest-request').checked?'希望します':'',description:restoredDescription});
 function status(id,text,error=false) { const element=$(id); element.textContent=text; element.classList.toggle('is-error',error); }
-function editorSnapshot(){return {posterData:posterSelection.getData(),v:1,values:values(),kind:packEditor.enabled()?'pack':'single',items:packEditor.exportState(),layers:layerEditor.exportState()};}
+function editorSnapshot(){return {posterData:posterSelection.getData(),posterRemove:$('poster-remove').checked,v:1,values:values(),kind:packEditor.enabled()?'pack':'single',items:packEditor.exportState(),layers:layerEditor.exportState()};}
 function update() {
   const guest=$('guest-request');guest.disabled=!$('cluster-id').value.trim();if(guest.disabled)guest.checked=false;
+  updatePosterLink();
   const v=values();
   applyCardTheme();
   for (const [id,key] of [['review-name','productName'],['review-shop','shopName'],['review-provider','providerName']]) $(id).textContent=v[key] || '未入力';
@@ -264,6 +269,9 @@ lifecycle=createSubmissionLifecycle({endpoint:()=>config.imageUploadEndpoint,
     for(const [key,id]of Object.entries(fields))$(id).value=snapshot.values[key]||'';
     restoredDescription=snapshot.values.description||'';
     posterSelection.reset();
+    restoredPoster=Boolean(snapshot.posterProvided);
+    $('poster-remove').checked=false;
+    $('poster-remove-control').hidden=!snapshot.posterProvided;
     $('poster-restore-status').textContent=snapshot.posterProvided?'登録済みのポスターを引き継ぎます。差し替える場合は、このページで新しい画像を選択してください。':'ポスター画像はこのページで選択してください。縦長3:4・最大1200×1600px・5MBまでです。';
     $('guest-request').checked=snapshot.values.guestRequest==='希望します';$('prize-kind').value=snapshot.kind;
     packEditor.restore(snapshot.kind==='pack'?snapshot.items:[],gifts);$('booth-gift-url').value=snapshot.kind==='single'?(gifts[0]||''):'';
