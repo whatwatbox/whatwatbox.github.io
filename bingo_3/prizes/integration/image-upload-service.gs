@@ -313,7 +313,7 @@ function submissionPost_(request){
       var read=function(name){var i=headers.indexOf(name);return i<0?'':String(row[i]==null?'':row[i]);};
       var map={productName:'景品名',shopName:'景品元名',providerName:'応募者名',awardName:'賞の名前',price:'参考価格',clusterId:'clusterユーザーID',contact:'Xアカウント',category:'タグ1',platform:'タグ2',guestRequest:'イベントゲスト枠希望',productUrl:'商品URL(任意)',description:'その他',posterLink:'掲載リンク（任意）'};
       Object.keys(map).forEach(function(k){snapshot.values[k]=read(map[k]);if(k==='guestRequest'&&!snapshot.values[k])snapshot.values[k]=read('ゲスト枠希望');});
-      snapshot.posterProvided=Boolean(read('掲載用ポスター画像（任意）'));
+      snapshot.posterProvided=Boolean(read('掲載用ポスター画像（任意）'));if(!snapshot.posterProvided)snapshot.values.posterLink='';
       return imageJson_({ok:true,snapshot:snapshot,gifts:read('ギフトURL').split(/\r?\n/).map(function(s){return s.trim();}).filter(Boolean),revision:root.revision});
     }
     if(request.action!=='saveSubmissionDraft')throw Error('INVALID');
@@ -361,6 +361,8 @@ function onPrizeSubmissionLifecycle_(e){
         }
         oldSheet.getRange(Number(parts[1]),ensurePrizeColumn_(oldSheet,oldHeaders,'投稿状態')).setValue('差替済み');}
         var management=book.getSheetByName('景品受取管理');if(management){var receipts=management.getDataRange().getValues();for(var receiptIndex=receipts.length-1;receiptIndex>0;receiptIndex--)if(receipts[receiptIndex][6]===root.rowKey)retirePrizeReceipt_(management,receiptIndex+1);}}
+      var linkColumn=headers.indexOf('掲載リンク（任意）');
+      if(linkColumn>=0){var currentPosterColumn=headers.indexOf('掲載用ポスター画像（任意）');if(currentPosterColumn<0||!sheet.getRange(row,currentPosterColumn+1).getValues()[0][0])sheet.getRange(row,linkColumn+1).setValue('');}
       root.latestDraft=internal.draftId;root.rowKey=sheet.getSheetId()+':'+row;root.revision++;root.email=email;
       submissionWrite_(loaded.file,root);meta.state='submitted';meta.message='';draftFile.setDescription(JSON.stringify(meta));sheet.getRange(row,statusCol).setValue('有効');return true;
     }catch(error){sheet.getRange(row,statusCol).setValue('要確認');if(authorized&&draftFile&&meta&&meta.state!=='submitted'){meta.state='rejected';meta.message=String(error.message||'入力内容をご確認ください。').slice(0,200);draftFile.setDescription(JSON.stringify(meta));}return false;}
