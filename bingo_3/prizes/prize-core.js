@@ -51,7 +51,7 @@ export function buildPrefillUrl(config, values) {
   url.hash = '';
   url.searchParams.set('usp', 'pp_url');
   // Only configured form fields are included; image contents remain excluded.
-  const allowed = ['productName', 'productUrl', 'shopName', 'providerName', 'description', 'guestRequest', 'contact', 'awardName', 'price', 'category', 'platform', 'clusterId', 'giftUrls'];
+  const allowed = ['productName', 'productUrl', 'shopName', 'providerName', 'description', 'guestRequest', 'contact', 'awardName', 'price', 'category', 'platform', 'clusterId', 'giftUrls', 'posterLink'];
   for (const key of allowed) {
     const entry = config.entries?.[key];
     const value = String(values[key] || '').trim();

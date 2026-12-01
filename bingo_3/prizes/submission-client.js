@@ -11,7 +11,7 @@ export function forgetSubmission(){try{sessionStorage.removeItem(KEY);}catch{}}
 export function createSubmissionLifecycle({endpoint,getSnapshot,restoreSnapshot,onRestored,onLock}){
   const $=id=>document.getElementById(id);let current=null,editId='',revision=0,timer,busy=false,locked=false,confirmed=false;
   const note=text=>{$('submission-reminder-text').textContent=text;};
-  function lock(){locked=true;onLock();document.querySelectorAll('#product-step input,#product-step select,#product-step button,#provider-step input,#image-step input,#image-step textarea,#image-step button,#submit-step button,#auto-sync').forEach(e=>e.disabled=true);}
+  function lock(){locked=true;onLock();document.querySelectorAll('#product-step input,#product-step select,#product-step button,#provider-step input,#poster-step input,#image-step input,#image-step textarea,#image-step button,#submit-step button,#auto-sync').forEach(e=>e.disabled=true);}
   async function check(){
     if(!current||busy||confirmed)return;busy=true;
     try{const result=await submissionRequest(endpoint(),{action:'submissionStatus',statusToken:current.statusToken});
