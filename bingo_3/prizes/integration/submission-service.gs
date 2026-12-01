@@ -92,7 +92,7 @@ function onPrizeSubmissionLifecycle_(e){
           if(previousPoster)sheet.getRange(row,posterColumn+1).setValue(previousPoster);
         }
         oldSheet.getRange(Number(parts[1]),ensurePrizeColumn_(oldSheet,oldHeaders,'投稿状態')).setValue('差替済み');}
-        var management=book.getSheetByName('景品受取管理');if(management){var receipts=management.getDataRange().getValues();receipts.forEach(function(r,i){if(i&&r[6]===root.rowKey)management.getRange(i+1,1).setValue('停止');});}}
+        var management=book.getSheetByName('景品受取管理');if(management){var receipts=management.getDataRange().getValues();for(var receiptIndex=receipts.length-1;receiptIndex>0;receiptIndex--)if(receipts[receiptIndex][6]===root.rowKey)retirePrizeReceipt_(management,receiptIndex+1);}}
       root.latestDraft=internal.draftId;root.rowKey=sheet.getSheetId()+':'+row;root.revision++;root.email=email;
       submissionWrite_(loaded.file,root);meta.state='submitted';meta.message='';draftFile.setDescription(JSON.stringify(meta));sheet.getRange(row,statusCol).setValue('有効');return true;
     }catch(error){sheet.getRange(row,statusCol).setValue('要確認');if(authorized&&draftFile&&meta&&meta.state!=='submitted'){meta.state='rejected';meta.message=String(error.message||'入力内容をご確認ください。').slice(0,200);draftFile.setDescription(JSON.stringify(meta));}return false;}

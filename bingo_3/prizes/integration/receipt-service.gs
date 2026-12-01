@@ -10,6 +10,7 @@ function receiptCode_(value){var raw=String(value||'').trim().replace(/^B3-/i,''
 function receiptGift_(value){var s=String(value||'').trim();if(!/^https:\/\/booth\.pm\/gifts\/[a-zA-Z0-9_-]+\/?$/.test(s))throw Error('Invalid gift');return s.replace(/\/$/,'');}
 function receiptProduct_(value){var s=String(value||'').trim();if(!/^https:\/\/(?:[a-z0-9-]+\.)?booth\.pm\/(?:[a-z]{2}\/)?items\/\d{1,12}$/.test(s))throw Error('Invalid product');return s;}
 function receiptBook_(){var id=PropertiesService.getScriptProperties().getProperty('RESPONSE_SHEET_ID');if(!id)throw Error('Missing sheet');if(DriveApp.getFileById(id).getSharingAccess()!==DriveApp.Access.PRIVATE)throw Error('Response sheet must be restricted');return SpreadsheetApp.openById(id);}
+function retirePrizeReceipt_(sheet,row){sheet.deleteRow(row);}
 function receiptManagement_(book){var sheet=book.getSheetByName('景品受取管理');if(!sheet){sheet=book.insertSheet('景品受取管理');sheet.getRange(1,1,1,RECEIPT_HEADERS.length).setValues([RECEIPT_HEADERS]);sheet.setFrozenRows(1);sheet.getRange('A:D').setNumberFormat('@');}return sheet;}
 function receiptPack_(value){
   if(!value)return null;
@@ -26,7 +27,7 @@ function preparePrizeReceipts(event){
     var sources=sheets.filter(function(s){var h=s.getRange(1,1,1,s.getLastColumn()).getValues()[0];return h.indexOf('ギフトURL')>=0&&h.indexOf('景品名')>=0;});
     if(sources.length!==1)throw Error('Identify exactly one response sheet');
     var source=sources[0],rows=source.getDataRange().getValues(),headers=rows.shift(),existing=management.getDataRange().getValues().slice(1),keys={},used={};
-    existing.forEach(function(row){keys[String(row[6])]=true;if(row[0]==='停止')return;try{JSON.parse(row[5]).forEach(function(i){used[receiptGift_(i.giftUrl)]=true;});}catch(_){throw Error('Invalid management data');}});
+    existing.forEach(function(row){keys[String(row[6])]=true;if(row[0]==='停止'||row[0]==='差替済み')return;try{JSON.parse(row[5]).forEach(function(i){used[receiptGift_(i.giftUrl)]=true;});}catch(_){throw Error('Invalid management data');}});
     var additions=[],skipped=0;
     rows.forEach(function(row,index){
       if(event&&event.range&&(event.range.getSheet().getSheetId()!==source.getSheetId()||event.range.getRow()!==index+2))return;
