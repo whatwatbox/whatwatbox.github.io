@@ -23,7 +23,7 @@ function submissionSnapshot_(data){
   var items=Array.isArray(data.items)?data.items:[];if(items.length>10)throw Error('INVALID');
   items=items.map(function(i){return {id:Number.isSafeInteger(i.id)&&i.id>0&&i.id<1000000?i.id:undefined,price:String(i.price||'').slice(0,9),product:{name:String(i.product.name||'').slice(0,160),url:receiptProduct_(i.product.url),shop:String(i.product.shop||'').slice(0,120),price:String(i.price||'').slice(0,9),images:[]}};});
   if(data.kind==='pack'&&items.length<2)throw Error('INVALID');
-  var result={v:1,values:values,layers:layers,kind:data.kind==='pack'?'pack':'single',items:items};
+  var result={v:1,posterRemove:data.posterRemove===true,values:values,layers:layers,kind:data.kind==='pack'?'pack':'single',items:items};
   if(JSON.stringify(result).length>1800000)throw Error('SIZE');return result;
 }
 function submissionLimit_(){var p=PropertiesService.getScriptProperties(),day=Utilities.formatDate(new Date(),'UTC','yyyy-MM-dd'),c=JSON.parse(p.getProperty('SUBMISSION_DRAFT_COUNT')||'{}');if(c.day!==day)c={day:day,count:0};if(c.count>=150)throw Error('LIMIT');c.count++;p.setProperty('SUBMISSION_DRAFT_COUNT',JSON.stringify(c));}
@@ -55,7 +55,7 @@ function submissionPost_(request){
     submissionLimit_();
     if(!loaded){var rootFile=imageFolder_().createFile(Utilities.newBlob(JSON.stringify(root),'application/json','submission-'+root.id+'.json'));loaded={file:rootFile,data:root,id:root.id};}
     var draftId=submissionUuid_(),statusSecret=submissionUuid_(),draft={v:1,rootId:root.id,baseRevision:root.revision,snapshot:snapshot,created:Date.now()};
-    draft.snapshot.posterFileId=saveSubmissionPoster_(request.snapshot.posterData,draftId,root);
+    draft.snapshot.posterFileId=snapshot.posterRemove?'':saveSubmissionPoster_(request.snapshot.posterData,draftId,root);
     var file=imageFolder_().createFile(Utilities.newBlob(JSON.stringify(draft),'application/json','draft-'+draftId+'.json'));
     file.setDescription(JSON.stringify({kind:'bingo-submission',rootId:root.id,statusHash:imageHash_(statusSecret),state:'pending',created:Date.now()}));
     root.lastDraftAt=Date.now();submissionWrite_(loaded.file,root);
@@ -87,7 +87,7 @@ function onPrizeSubmissionLifecycle_(e){
       applySubmissionPoster_(sheet,row,headers,read,draft,internal.draftId);
       if(root.rowKey){var parts=root.rowKey.split(':'),oldSheet=book.getSheets().filter(function(s){return String(s.getSheetId())===parts[0];})[0];if(oldSheet){var oldHeaders=oldSheet.getRange(1,1,1,oldSheet.getLastColumn()).getValues()[0];
         var posterColumn=headers.indexOf('掲載用ポスター画像（任意）'),oldPosterColumn=oldHeaders.indexOf('掲載用ポスター画像（任意）');
-        if(posterColumn>=0&&oldPosterColumn>=0&&!read('掲載用ポスター画像（任意）')&&!draft.snapshot.posterFileId){
+        if(posterColumn>=0&&oldPosterColumn>=0&&!read('掲載用ポスター画像（任意）')&&!draft.snapshot.posterFileId&&!draft.snapshot.posterRemove){
           var previousPoster=oldSheet.getRange(Number(parts[1]),oldPosterColumn+1).getValues()[0][0];
           if(previousPoster)sheet.getRange(row,posterColumn+1).setValue(previousPoster);
         }

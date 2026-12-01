@@ -53,6 +53,13 @@ const posterSecond=submit(posterChanged,'poster@example.com','https://booth.pm/g
 assert.equal(posterSecond.ok,true);
 assert.equal(source.values[posterSecond.row-1][source.values[0].indexOf('掲載用ポスター画像（任意）')],'https://drive.google.com/open?id=second');
 assert.equal(restore(posterStart.editId).snapshot.values.posterLink,'https://example.com/second');
+const removeRevision=restore(posterStart.editId).revision;
+const removeDraft=create({editId:posterStart.editId,revision:removeRevision,snapshot:{...snapshot,posterRemove:true}});
+const removedPoster=submit(removeDraft,'poster@example.com','https://booth.pm/gifts/poster-test');
+assert.equal(removedPoster.ok,true);
+assert.equal(source.values[removedPoster.row-1][source.values[0].indexOf('掲載用ポスター画像（任意）')],'');
+assert.equal(restore(posterStart.editId).snapshot.posterProvided,false);
+assert.equal(c.submissionSnapshot_({...snapshot,posterRemove:'true'}).posterRemove,false);
 const withoutPoster=create();submit(withoutPoster);
 assert.equal(restore(withoutPoster.editId).snapshot.posterProvided,false);
 assert.equal(restore(withoutPoster.editId).snapshot.values.posterLink,'');
