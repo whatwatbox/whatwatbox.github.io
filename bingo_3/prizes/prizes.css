@@ -36,4 +36,4 @@
 
 .embedded-form{position:relative}.embedded-form.is-syncing iframe{filter:grayscale(1);opacity:.35;pointer-events:none}.form-upload-overlay{position:absolute;inset:0;z-index:2;margin:0;padding:80px 24px 24px;text-align:center;background:#59636d66;color:#18364b;font-weight:700;pointer-events:auto}.form-upload-overlay[hidden]{display:none}#form-external[aria-disabled=true]{opacity:.45;pointer-events:none}
 
-.poster-preview{display:block;width:min(100%,300px);height:auto;max-height:400px;object-fit:contain;margin:16px 0 24px;border:1px solid var(--line,#536774);border-radius:8px}.poster-preview[hidden]{display:none}
+.poster-preview{display:block;width:min(100%,300px);height:auto;aspect-ratio:3/4;object-fit:contain;background:#101c24;box-sizing:border-box;margin:16px 0 24px;border:1px solid var(--line,#536774);border-radius:8px}.poster-preview[hidden]{display:none}

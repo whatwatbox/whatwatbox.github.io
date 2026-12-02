@@ -15,7 +15,8 @@ const validPosterBytes=Array(32).fill(0);
 validPosterBytes.splice(0,8,137,80,78,71,13,10,26,10);
 validPosterBytes.splice(12,4,73,72,68,82);
 validPosterBytes.splice(16,8,0,0,4,176,0,0,6,64);
-c.DriveApp.getFileById=id=>['first','second'].includes(id)?{
+c.Utilities.base64Encode=bytes=>Buffer.from(bytes).toString('base64');
+c.DriveApp.getFileById=id=>id==='existing-poster'?{getDescription:()=>JSON.stringify({kind:'bingo-poster',rootId:c.submissionRoot_(first.editId).id}),isTrashed:()=>false,getSize:()=>32,getBlob:()=>({getBytes:()=>validPosterBytes})}:['first','second'].includes(id)?{
 getSize:()=>32,getBlob:()=>({getBytes:()=>validPosterBytes})
 }:originalGetFile(id);
 vm.runInContext(fs.readFileSync(root+'submission-service.gs','utf8'),c);
@@ -33,7 +34,7 @@ const first=create();assert.equal(first.ok,true);assert.equal(status(first.statu
 const original=submit(first);
 source.values[original.row-1][source.values[0].indexOf('掲載用ポスター画像（任意）')]='https://drive.google.com/open?id=existing-poster';
 source.values[original.row-1][source.values[0].indexOf('掲載リンク（任意）')]='https://example.com/shop';assert.equal(original.ok,true);assert.equal(status(first.statusToken).state,'submitted');const restored=restore(first.editId);assert.equal(restored.ok,true);assert.equal(restored.snapshot.values.productName,'フォーム上の景品名');assert.equal(restored.snapshot.values.price,'0');assert.equal(restored.snapshot.layers[0].font,'Dela Gothic One');assert.equal(restored.snapshot.layers[0].stroke,'#123456');assert.equal(restored.gifts[0],'https://booth.pm/gifts/lifecycle-test');
-assert.equal(restored.snapshot.posterProvided,true);assert.equal(restored.snapshot.values.posterLink,'https://example.com/shop');
+assert.equal(restored.snapshot.posterProvided,true);assert.equal(restored.snapshot.posterPreview,'data:image/png;base64,'+Buffer.from(validPosterBytes).toString('base64'));assert.equal(restored.snapshot.posterPreviewUnavailable,undefined);assert.equal(restored.snapshot.values.posterLink,'https://example.com/shop');
 const beforeRetry=restore(first.editId).revision;assert.equal(c.onPrizeSubmissionLifecycle_({range:{getSheet:()=>source,getRow:()=>original.row}}),true);assert.equal(restore(first.editId).revision,beforeRetry);
 const correction=create({editId:first.editId,revision:restored.revision});assert.equal(correction.ok,true);assert.equal(submit(correction).ok,true);assert.equal(source.values[original.row-1][source.values[0].indexOf('投稿状態')],'差替済み');assert.equal(status(correction.statusToken).state,'submitted');
 assert.equal(source.values[source.values.length-1][source.values[0].indexOf('掲載用ポスター画像（任意）')],'https://drive.google.com/open?id=existing-poster');
@@ -64,5 +65,18 @@ assert.equal(c.submissionSnapshot_({...snapshot,posterRemove:'true'}).posterRemo
 const withoutPoster=create();submit(withoutPoster);
 assert.equal(restore(withoutPoster.editId).snapshot.posterProvided,false);
 assert.equal(restore(withoutPoster.editId).snapshot.values.posterLink,'');
-const rootRecord=c.submissionRoot_(first.editId).data;const management=sheets.find(s=>s.getName()==='景品受取管理');management.values.push(['有効','active','title','code','hash','[]',rootRecord.rowKey,'','']);assert.equal(restore(first.editId).code,'LOCKED');
+const rootRecord=c.submissionRoot_(first.editId).data;const management=sheets.find(s=>s.getName()==='景品受取管理');management.values.push(['有効','active','title','code','hash','[]',rootRecord.rowKey,'','']);assert.equal(restore(first.editId).code,'LOCKED');management.values.at(-1)[0]='表示済み';assert.equal(restore(first.editId).code,'LOCKED');
 console.log('Lifecycle: pending/confirmed submission, canonical field restore, zero price, revision replacement, duplicates, stale edits, verified-email match, status-key tampering and active-prize lock passed.');
+
+const previousFileLookup=c.DriveApp.getFileById;
+let previewOwner='owned-root',previewTrashed=false,previewSize=32;
+c.Utilities.base64Encode=bytes=>Buffer.from(bytes).toString('base64');
+c.DriveApp.getFileById=id=>{assert.equal(id,'preview-poster');return {getDescription:()=>JSON.stringify({kind:'bingo-poster',rootId:previewOwner}),isTrashed:()=>previewTrashed,getSize:()=>previewSize,getBlob:()=>({getBytes:()=>validPosterBytes})};};
+const posterUrl='https://drive.google.com/file/d/preview-poster/view';
+assert.ok(c.submissionPosterPreview_(posterUrl,'owned-root').startsWith('data:image/png;base64,'));
+assert.throws(()=>c.submissionPosterPreview_(posterUrl,'other-root'),/owner/);
+previewTrashed=true;assert.throws(()=>c.submissionPosterPreview_(posterUrl,'owned-root'));previewTrashed=false;
+previewSize=5*1024*1024+1;assert.throws(()=>c.submissionPosterPreview_(posterUrl,'owned-root'),/Oversized/);
+assert.throws(()=>c.submissionPosterPreview_('https://example.com/private','owned-root'));
+c.DriveApp.getFileById=previousFileLookup;
+console.log('Private poster preview enforces root ownership, trash state, byte limits and Drive URL validation.');

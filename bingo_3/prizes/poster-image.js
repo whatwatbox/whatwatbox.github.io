@@ -3,7 +3,7 @@ export const POSTER_MAX_BYTES = 5 * 1024 * 1024;
 export function validatePosterImage({ size, type, width, height }) {
   if (!['image/png', 'image/jpeg'].includes(type)) throw Error('ポスターはPNGまたはJPEGをご利用ください。');
   if (!size || size > POSTER_MAX_BYTES) throw Error('ポスターは5MB以下にしてください。');
-  if (!width || !height || width * 4 !== height * 3) throw Error('ポスターは縦長3:4の画像にしてください。');
+  if (!Number.isInteger(width) || !Number.isInteger(height) || width <= 0 || height <= 0) throw Error('画像のサイズを確認できません。');
   if (width > 1200 || height > 1600) throw Error('ポスターは最大1200×1600pxにしてください。');
 }
 
@@ -45,6 +45,11 @@ export function createPosterSelection(input, output, onChange, preview) {
       if (loading) throw Error('ポスター画像を確認中です。少しお待ちください。');
       if (error) throw Error(error);
       return data;
+    },
+    restorePreview(value) {
+      ++version; data = ''; error = ''; loading = false; input.value = '';
+      const safe = typeof value === 'string' && value.length <= 6990540 && /^data:image\/(?:png|jpeg);base64,[A-Za-z0-9+/]+={0,2}$/.test(value);
+      showPreview(safe ? value : '');
     },
     reset() { ++version; data = ''; error = ''; loading = false; input.value = ''; showPreview(''); },
   };
