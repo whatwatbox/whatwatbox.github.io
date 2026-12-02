@@ -46,6 +46,11 @@ export function createPosterSelection(input, output, onChange, preview) {
       if (error) throw Error(error);
       return data;
     },
+    restorePreview(value) {
+      ++version; data = ''; error = ''; loading = false; input.value = '';
+      const safe = typeof value === 'string' && value.length <= 6990540 && /^data:image\/(?:png|jpeg);base64,[A-Za-z0-9+/]+={0,2}$/.test(value);
+      showPreview(safe ? value : '');
+    },
     reset() { ++version; data = ''; error = ''; loading = false; input.value = ''; showPreview(''); },
   };
 }

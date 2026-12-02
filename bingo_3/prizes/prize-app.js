@@ -1,4 +1,4 @@
-import {createPosterSelection} from './poster-image.js?v=20261202-preview';
+import {createPosterSelection} from './poster-image.js?v=20261203-restore-preview';
 import {createSubmissionLifecycle,forgetSubmission} from './submission-client.js?v=20261202-poster';
 import {createPackEditor} from './pack-editor.js?v=20261106-gift-prefill';
 import {createThumbnailUploader} from './image-upload.js?v=20261106-quality90';
@@ -269,10 +269,12 @@ lifecycle=createSubmissionLifecycle({endpoint:()=>config.imageUploadEndpoint,
     for(const [key,id]of Object.entries(fields))$(id).value=snapshot.values[key]||'';
     restoredDescription=snapshot.values.description||'';
     posterSelection.reset();
+    posterSelection.restorePreview(snapshot.posterPreview);
     restoredPoster=Boolean(snapshot.posterProvided);
     $('poster-remove').checked=false;
     $('poster-remove-control').hidden=!snapshot.posterProvided;
     $('poster-restore-status').textContent=snapshot.posterProvided?'登録済みのポスターを引き継ぎます。差し替える場合は、このページで新しい画像を選択してください。':'ポスター画像はこのページで選択してください。推奨は縦長3:4（ほかの比率も可）。最大1200×1600px・5MBまでです。表示時は縦横比を保って枠内に縮小します。';
+    if(snapshot.posterProvided && snapshot.posterPreviewUnavailable) $('poster-restore-status').textContent+=' プレビューを取得できませんでしたが、登録済み画像は引き継がれます。';
     $('guest-request').checked=snapshot.values.guestRequest==='希望します';$('prize-kind').value=snapshot.kind;
     packEditor.restore(snapshot.kind==='pack'?snapshot.items:[],gifts);$('booth-gift-url').value=snapshot.kind==='single'?(gifts[0]||''):'';
     await layerEditor.restoreState(snapshot.layers);update();

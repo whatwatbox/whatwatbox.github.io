@@ -297,6 +297,16 @@ function submissionSnapshot_(data){
   if(JSON.stringify(result).length>1800000)throw Error('SIZE');return result;
 }
 function submissionLimit_(){var p=PropertiesService.getScriptProperties(),day=Utilities.formatDate(new Date(),'UTC','yyyy-MM-dd'),c=JSON.parse(p.getProperty('SUBMISSION_DRAFT_COUNT')||'{}');if(c.day!==day)c={day:day,count:0};if(c.count>=150)throw Error('LIMIT');c.count++;p.setProperty('SUBMISSION_DRAFT_COUNT',JSON.stringify(c));}
+function submissionPosterPreview_(url,rootId){
+  if(!url)return '';
+  var match=String(url).match(/^https:\/\/drive\.google\.com\/(?:open\?id=|file\/d\/)([A-Za-z0-9_-]+)/);
+  if(!match)throw Error('Invalid poster');
+  var file=DriveApp.getFileById(match[1]),meta=JSON.parse(file.getDescription());
+  if(file.isTrashed()||meta.kind!=='bingo-poster'||meta.rootId!==rootId)throw Error('Invalid poster owner');
+  if(file.getSize()>5*1024*1024)throw Error('Oversized poster');
+  var bytes=file.getBlob().getBytes(),info=validatePosterBytes_(bytes);
+  return 'data:'+info.type+';base64,'+Utilities.base64Encode(bytes);
+}
 function submissionPost_(request){
   var lock=LockService.getScriptLock();if(!lock.tryLock(10000))return imageJson_({ok:false,code:'BUSY'});
   try{
@@ -316,6 +326,7 @@ function submissionPost_(request){
       var map={productName:'景品名',shopName:'景品元名',providerName:'応募者名',awardName:'賞の名前',price:'参考価格',clusterId:'clusterユーザーID',contact:'Xアカウント',category:'タグ1',platform:'タグ2',guestRequest:'イベントゲスト枠希望',productUrl:'商品URL(任意)',description:'その他',posterLink:'掲載リンク（任意）'};
       Object.keys(map).forEach(function(k){snapshot.values[k]=read(map[k]);if(k==='guestRequest'&&!snapshot.values[k])snapshot.values[k]=read('ゲスト枠希望');});
       snapshot.posterProvided=Boolean(read('掲載用ポスター画像（任意）'));if(!snapshot.posterProvided)snapshot.values.posterLink='';
+      snapshot.posterPreview='';if(snapshot.posterProvided){try{snapshot.posterPreview=submissionPosterPreview_(read('掲載用ポスター画像（任意）'),loaded.id);}catch(_){snapshot.posterPreviewUnavailable=true;}}
       return imageJson_({ok:true,snapshot:snapshot,gifts:read('ギフトURL').split(/\r?\n/).map(function(s){return s.trim();}).filter(Boolean),revision:root.revision});
     }
     if(request.action!=='saveSubmissionDraft')throw Error('INVALID');
