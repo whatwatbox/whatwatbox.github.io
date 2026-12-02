@@ -7,7 +7,7 @@ function submissionWrite_(file,data){file.setContent(JSON.stringify(data));}
 function submissionKey_(key,prefix){var m=String(key||'').match(new RegExp('^'+prefix+'-([a-f0-9]{32})-([a-f0-9]{32})$'));if(!m)throw Error('NOT_FOUND');return {id:m[1],secret:m[2]};}
 function submissionUuid_(){return Utilities.getUuid().replace(/-/g,'').toLowerCase();}
 function submissionRoot_(key){var parsed=submissionKey_(key,'B3E'),file=submissionFile_('submission',parsed.id),root=submissionRead_(file);if(root.editHash!==imageHash_(parsed.secret))throw Error('NOT_FOUND');return {file:file,data:root,id:parsed.id};}
-function submissionActive_(book,key){var sheet=book.getSheetByName('景品受取管理');if(!sheet)return false;var rows=sheet.getDataRange().getValues();return rows.some(function(r){return r[6]===key&&r[0]==='有効';});}
+function submissionActive_(book,key){var sheet=book.getSheetByName('景品受取管理');if(!sheet)return false;var rows=sheet.getDataRange().getValues();return rows.some(function(r){return r[6]===key&&(r[0]==='有効'||r[0]==='表示済み');});}
 function submissionSnapshot_(data){
   if(!data||data.v!==1||!data.values||!Array.isArray(data.layers)||!data.layers.length||data.layers.length>12)throw Error('INVALID');
   var allowed=['productUrl','productName','shopName','providerName','contact','awardName','price','clusterId','category','platform','guestRequest','description','posterLink'],values={};

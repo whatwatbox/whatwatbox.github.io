@@ -14,7 +14,8 @@ function png(width, height) {
 }
 assert.equal(context.validatePosterBytes_(png(1200,1600)).width, 1200);
 assert.equal(context.validatePosterBytes_(png(300,400)).height, 400);
-assert.throws(() => context.validatePosterBytes_(png(512,512)), /3:4/);
+for (const [width,height] of [[512,512],[1200,800],[600,1600]]) assert.equal(context.validatePosterBytes_(png(width,height)).width,width);
+assert.throws(() => context.validatePosterBytes_(png(0,512)), /サイズ/);
 assert.throws(() => context.validatePosterBytes_(png(2400,3200)), /1200/);
 assert.throws(() => context.validatePosterBytes_(new Array(5*1024*1024+1).fill(0)), /5MB/);
 assert.throws(() => context.validatePosterBytes_([1,2,3]), /PNG/);

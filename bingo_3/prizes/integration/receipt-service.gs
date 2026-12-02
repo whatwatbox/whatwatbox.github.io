@@ -66,10 +66,11 @@ function doPost(e){
     for(var i=1;i<rows.length;i++)if(rows[i][4]===hash){if(found!==-1)throw Error('Duplicate');found=i;}
     if(found<0)throw Error('Invalid');
     if(rows[found][0]==='準備'||rows[found][0]==='準備中')return receiptJson_({ok:false,code:'PENDING'});
-    if(rows[found][0]!=='有効')throw Error('Invalid');
+    if(rows[found][0]!=='有効'&&rows[found][0]!=='表示済み')throw Error('Invalid');
     var items=JSON.parse(rows[found][5]);if(!Array.isArray(items)||!items.length||items.length>10)throw Error('Invalid');
     var products=items.map(function(item){return {name:String(item.name||'商品').slice(0,160),shop:String(item.shop||'').slice(0,120),productUrl:item.productUrl?receiptProduct_(item.productUrl):'',giftUrl:receiptGift_(item.giftUrl)};});
     // Viewing never consumes or redeems the gift. Codes remain valid until disabled by the organiser.
+    sheet.getRange(found+1,1).setValue('表示済み');
     sheet.getRange(found+1,9).setValue(new Date());
     return receiptJson_({ok:true,title:String(rows[found][2]).slice(0,160),items:products});
   }catch(_){return receiptJson_({ok:false,code:'NOT_FOUND'});}finally{lock.releaseLock();}

@@ -3,7 +3,7 @@ export const POSTER_MAX_BYTES = 5 * 1024 * 1024;
 export function validatePosterImage({ size, type, width, height }) {
   if (!['image/png', 'image/jpeg'].includes(type)) throw Error('ポスターはPNGまたはJPEGをご利用ください。');
   if (!size || size > POSTER_MAX_BYTES) throw Error('ポスターは5MB以下にしてください。');
-  if (!width || !height || width * 4 !== height * 3) throw Error('ポスターは縦長3:4の画像にしてください。');
+  if (!Number.isInteger(width) || !Number.isInteger(height) || width <= 0 || height <= 0) throw Error('画像のサイズを確認できません。');
   if (width > 1200 || height > 1600) throw Error('ポスターは最大1200×1600pxにしてください。');
 }
 

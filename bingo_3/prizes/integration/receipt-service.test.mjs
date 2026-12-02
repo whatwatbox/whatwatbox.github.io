@@ -10,7 +10,7 @@ const c={DriveApp:{Access:{PRIVATE:'private'},getFileById:()=>({getSharingAccess
 vm.createContext(c);vm.runInContext(fs.readFileSync(root+'prizes/integration/receipt-service.gs','utf8'),c);
 c.preparePrizeReceipts();const m=sheets[1].values;assert.equal(m.length,3);assert.equal(m[1][0],'準備');assert.equal(JSON.parse(m[1][5]).length,2);c.preparePrizeReceipts();assert.equal(m.length,3);
 const post=code=>c.doPost({postData:{contents:JSON.stringify({code})}});
-assert.equal(post(m[1][3]).code,'PENDING');assert.equal(post(m[1][3]).items,undefined);m[1][0]='有効';const result=post(m[1][3]);assert.equal(result.ok,true);assert.equal(result.items.length,2);assert.equal(result.items[1].name,'商品B');assert.equal(post(m[1][3]).ok,true);assert.equal(m[1][0],'有効');
+assert.equal(post(m[1][3]).code,'PENDING');assert.equal(post(m[1][3]).items,undefined);m[1][0]='有効';const result=post(m[1][3]);assert.equal(result.ok,true);assert.equal(result.items.length,2);assert.equal(result.items[1].name,'商品B');assert.equal(post(m[1][3]).ok,true);assert.equal(m[1][0],'表示済み');assert.ok(m[1][8] instanceof Date);
 assert.equal(post('wrong').ok,false);assert.equal(c.doGet().ok,false);m[1][0]='停止';assert.equal(post(m[1][3]).ok,false);m[1][0]='有効';
 const original=m[1][5];m[1][5]=JSON.stringify([{giftUrl:'https://evil.test/gifts/test'}]);assert.equal(post(m[1][3]).ok,false);m[1][5]=original;
 assert.throws(()=>c.receiptPack_('bingo-pack:v1:AAAA'));const mismatched=JSON.parse(JSON.stringify(pack));mismatched.items.pop();assert.throws(()=>c.receiptPack_('bingo-pack:v1:'+zlib.gzipSync(JSON.stringify(mismatched)).toString('base64')));

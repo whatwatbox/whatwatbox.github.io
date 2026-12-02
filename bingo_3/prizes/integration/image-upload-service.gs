@@ -183,10 +183,11 @@ function receiptPost_(e){
     for(var i=1;i<rows.length;i++)if(rows[i][4]===hash){if(found!==-1)throw Error('Duplicate');found=i;}
     if(found<0)throw Error('Invalid');
     if(rows[found][0]==='準備'||rows[found][0]==='準備中')return receiptJson_({ok:false,code:'PENDING'});
-    if(rows[found][0]!=='有効')throw Error('Invalid');
+    if(rows[found][0]!=='有効'&&rows[found][0]!=='表示済み')throw Error('Invalid');
     var items=JSON.parse(rows[found][5]);if(!Array.isArray(items)||!items.length||items.length>10)throw Error('Invalid');
     var products=items.map(function(item){return {name:String(item.name||'商品').slice(0,160),shop:String(item.shop||'').slice(0,120),productUrl:item.productUrl?receiptProduct_(item.productUrl):'',giftUrl:receiptGift_(item.giftUrl)};});
     // Viewing never consumes or redeems the gift. Codes remain valid until disabled by the organiser.
+    sheet.getRange(found+1,1).setValue('表示済み');
     sheet.getRange(found+1,9).setValue(new Date());
     return receiptJson_({ok:true,title:String(rows[found][2]).slice(0,160),items:products});
   }catch(_){return receiptJson_({ok:false,code:'NOT_FOUND'});}finally{lock.releaseLock();}
@@ -210,7 +211,7 @@ function posterBytesInfo_(bytes) {
 function validatePosterBytes_(bytes) {
   if (!bytes.length || bytes.length > 5*1024*1024) throw Error('ポスターは5MB以下にしてください。');
   var info = posterBytesInfo_(bytes);
-  if (!info.width || !info.height || info.width*4 !== info.height*3) throw Error('ポスターは縦長3:4にしてください。');
+  if (!info.width || !info.height) throw Error('画像のサイズを確認できません。');
   if (info.width > 1200 || info.height > 1600) throw Error('ポスターは最大1200×1600pxにしてください。');
   return info;
 }
@@ -276,7 +277,7 @@ function submissionWrite_(file,data){file.setContent(JSON.stringify(data));}
 function submissionKey_(key,prefix){var m=String(key||'').match(new RegExp('^'+prefix+'-([a-f0-9]{32})-([a-f0-9]{32})$'));if(!m)throw Error('NOT_FOUND');return {id:m[1],secret:m[2]};}
 function submissionUuid_(){return Utilities.getUuid().replace(/-/g,'').toLowerCase();}
 function submissionRoot_(key){var parsed=submissionKey_(key,'B3E'),file=submissionFile_('submission',parsed.id),root=submissionRead_(file);if(root.editHash!==imageHash_(parsed.secret))throw Error('NOT_FOUND');return {file:file,data:root,id:parsed.id};}
-function submissionActive_(book,key){var sheet=book.getSheetByName('景品受取管理');if(!sheet)return false;var rows=sheet.getDataRange().getValues();return rows.some(function(r){return r[6]===key&&r[0]==='有効';});}
+function submissionActive_(book,key){var sheet=book.getSheetByName('景品受取管理');if(!sheet)return false;var rows=sheet.getDataRange().getValues();return rows.some(function(r){return r[6]===key&&(r[0]==='有効'||r[0]==='表示済み');});}
 function submissionSnapshot_(data){
   if(!data||data.v!==1||!data.values||!Array.isArray(data.layers)||!data.layers.length||data.layers.length>12)throw Error('INVALID');
   var allowed=['productUrl','productName','shopName','providerName','contact','awardName','price','clusterId','category','platform','guestRequest','description','posterLink'],values={};

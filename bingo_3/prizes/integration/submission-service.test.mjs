@@ -64,5 +64,5 @@ assert.equal(c.submissionSnapshot_({...snapshot,posterRemove:'true'}).posterRemo
 const withoutPoster=create();submit(withoutPoster);
 assert.equal(restore(withoutPoster.editId).snapshot.posterProvided,false);
 assert.equal(restore(withoutPoster.editId).snapshot.values.posterLink,'');
-const rootRecord=c.submissionRoot_(first.editId).data;const management=sheets.find(s=>s.getName()==='景品受取管理');management.values.push(['有効','active','title','code','hash','[]',rootRecord.rowKey,'','']);assert.equal(restore(first.editId).code,'LOCKED');
+const rootRecord=c.submissionRoot_(first.editId).data;const management=sheets.find(s=>s.getName()==='景品受取管理');management.values.push(['有効','active','title','code','hash','[]',rootRecord.rowKey,'','']);assert.equal(restore(first.editId).code,'LOCKED');management.values.at(-1)[0]='表示済み';assert.equal(restore(first.editId).code,'LOCKED');
 console.log('Lifecycle: pending/confirmed submission, canonical field restore, zero price, revision replacement, duplicates, stale edits, verified-email match, status-key tampering and active-prize lock passed.');

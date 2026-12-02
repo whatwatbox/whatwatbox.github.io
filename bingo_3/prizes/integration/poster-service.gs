@@ -16,7 +16,7 @@ function posterBytesInfo_(bytes) {
 function validatePosterBytes_(bytes) {
   if (!bytes.length || bytes.length > 5*1024*1024) throw Error('ポスターは5MB以下にしてください。');
   var info = posterBytesInfo_(bytes);
-  if (!info.width || !info.height || info.width*4 !== info.height*3) throw Error('ポスターは縦長3:4にしてください。');
+  if (!info.width || !info.height) throw Error('画像のサイズを確認できません。');
   if (info.width > 1200 || info.height > 1600) throw Error('ポスターは最大1200×1600pxにしてください。');
   return info;
 }
