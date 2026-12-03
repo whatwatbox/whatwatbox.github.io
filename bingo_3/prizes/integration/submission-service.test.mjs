@@ -65,7 +65,7 @@ assert.equal(c.submissionSnapshot_({...snapshot,posterRemove:'true'}).posterRemo
 const withoutPoster=create();submit(withoutPoster);
 assert.equal(restore(withoutPoster.editId).snapshot.posterProvided,false);
 assert.equal(restore(withoutPoster.editId).snapshot.values.posterLink,'');
-const rootRecord=c.submissionRoot_(first.editId).data;const management=sheets.find(s=>s.getName()==='景品受取管理');management.values.push(['有効','active','title','code','hash','[]',rootRecord.rowKey,'','']);assert.equal(restore(first.editId).code,'LOCKED');management.values.at(-1)[0]='表示済み';assert.equal(restore(first.editId).code,'LOCKED');
+const rootRecord=c.submissionRoot_(first.editId).data;const management=sheets.find(s=>s.getName()==='景品受取管理');management.values.push(['有効','active','title','code','hash','[]',rootRecord.rowKey,imageId,'']);assert.equal(restore(first.editId).code,'LOCKED');management.values.at(-1)[0]='表示済み';assert.equal(restore(first.editId).code,'LOCKED');
 console.log('Lifecycle: pending/confirmed submission, canonical field restore, zero price, revision replacement, duplicates, stale edits, verified-email match, status-key tampering and active-prize lock passed.');
 
 const previousFileLookup=c.DriveApp.getFileById;
@@ -80,3 +80,20 @@ previewSize=5*1024*1024+1;assert.throws(()=>c.submissionPosterPreview_(posterUrl
 assert.throws(()=>c.submissionPosterPreview_('https://example.com/private','owned-root'));
 c.DriveApp.getFileById=previousFileLookup;
 console.log('Private poster preview enforces root ownership, trash state, byte limits and Drive URL validation.');
+
+management.values.length=1;
+const beforeMove=restore(first.editId);assert.equal(beforeMove.ok,true);
+const auditRoot=c.submissionRoot_(first.editId).data;
+const originalIndex=Number(auditRoot.rowKey.split(':')[1])-1;
+const moved=source.values.splice(originalIndex,1)[0];source.values.push(moved);
+assert.equal(restore(first.editId).gifts[0],beforeMove.gifts[0]);
+const removed=source.values.pop();
+assert.equal(restore(first.editId).ok,false); // Never fall back to the former row number.
+source.values.push(removed);
+const latest=restore(first.editId);assert.equal(latest.ok,true);
+source.values.push([...removed]);assert.equal(restore(first.editId).ok,false);source.values.pop();
+const replacement=create({editId:first.editId,revision:latest.revision});assert.equal(replacement.ok,true);
+assert.equal(submit(replacement).ok,true);
+assert.equal(removed[source.values[0].indexOf('投稿状態')],'差替済み');
+assert.equal(restore(first.editId).ok,true);
+console.log('Security: row moves, removed rows, ambiguous IDs and corrected-post replacement use stable identity.');
