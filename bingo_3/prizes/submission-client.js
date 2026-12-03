@@ -13,13 +13,14 @@ export function createSubmissionLifecycle({endpoint,getSnapshot,restoreSnapshot,
   const note=text=>{$('submission-reminder-text').textContent=text;};
   function lock(){locked=true;onLock();document.querySelectorAll('#product-step input,#product-step select,#product-step button,#provider-step input,#poster-step input,#image-step input,#image-step textarea,#image-step button,#submit-step button,#auto-sync').forEach(e=>e.disabled=true);}
   async function check(){
-    if(!current||busy||confirmed)return;busy=true;
+    if(!current||busy||confirmed)return;busy=true;const checking=current;
     try{const result=await submissionRequest(endpoint(),{action:'submissionStatus',statusToken:current.statusToken});
+      if(current!==checking)return;
       if(result.state==='submitted'){confirmed=true;lock();rememberSubmission({...current,submitted:true});location.replace(new URL('./complete/',location.href));return;}
       if(result.state==='rejected'){clearTimeout(timer);note(result.message||'送信内容に確認が必要です。フォームの案内をご確認ください。');return;}
-    }catch{note('投稿完了をまだ確認できていません。フォーム送信後は、この画面でお待ちください。');}
+    }catch{if(current!==checking)return;note('投稿完了をまだ確認できていません。フォーム送信後は、この画面でお待ちください。');}
     finally{busy=false;}
-    clearTimeout(timer);if(!document.hidden)timer=setTimeout(check,20000);
+    clearTimeout(timer);if(current&&!confirmed&&!document.hidden)timer=setTimeout(check,20000);
   }
   async function prepare(imageId,packData,options={}){
     if(locked)throw Error('投稿済みのため編集できません。修正用IDから読み込み直してください。');
@@ -33,6 +34,7 @@ export function createSubmissionLifecycle({endpoint,getSnapshot,restoreSnapshot,
   }
   async function restore(){
     const id=$('restore-edit-id').value.trim();if(!/^B3E-[a-f0-9]{32}-[a-f0-9]{32}$/.test(id)){ $('restore-status').textContent='確認メールの修正用IDをすべて貼り付けてください。';return;}
+    clearTimeout(timer);current=null;forgetSubmission();
     $('restore-submit').disabled=true;
     try{const result=await submissionRequest(endpoint(),{action:'restoreSubmission',editId:id});clearTimeout(timer);await restoreSnapshot(result.snapshot,result.gifts);editId=id;revision=result.revision;current=null;forgetSubmission();onRestored();$('restore-status').textContent='投稿内容を復元しました。修正後、フォームへ反映して再投稿してください。';note('修正内容はまだ投稿されていません。フォームで再投稿すると元の投稿を差し替えます。');}
     catch(error){$('restore-status').textContent=error.message;}finally{$('restore-submit').disabled=false;}
@@ -42,6 +44,6 @@ export function createSubmissionLifecycle({endpoint,getSnapshot,restoreSnapshot,
   $('google-form-frame').addEventListener('load',()=>{if(current)check();});
   document.addEventListener('visibilitychange',()=>{if(!document.hidden&&current)check();});
   window.addEventListener('pageshow',()=>{if(current)check();});
-  function resume(){const saved=readSubmission();if(saved?.statusToken){current=saved;if(saved.submitted)lock();check();}}
+  function resume(){const saved=readSubmission();if(saved?.submitted){forgetSubmission();return;}if(saved?.statusToken){current=saved;check();}}
   return {prepare,resume,isLocked:()=>locked};
 }

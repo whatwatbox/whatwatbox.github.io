@@ -1,5 +1,5 @@
 import {createPosterSelection} from './poster-image.js?v=20261203-restore-preview';
-import {createSubmissionLifecycle,forgetSubmission} from './submission-client.js?v=20261202-poster';
+import {createSubmissionLifecycle,forgetSubmission} from './submission-client.js?v=20261203-new-submission';
 import {createPackEditor} from './pack-editor.js?v=20261106-gift-prefill';
 import {createThumbnailUploader} from './image-upload.js?v=20261106-quality90';
 import {renderPrizeCard,getCardTheme,layoutAward} from './card-render.js?v=20261104-debug3';
