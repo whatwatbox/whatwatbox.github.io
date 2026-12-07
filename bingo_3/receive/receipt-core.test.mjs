@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
-const {normalizeReceiptCode,validateReceipt}=await import('data:text/javascript;base64,'+Buffer.from(readFileSync(new URL('./receipt-core.js',import.meta.url))).toString('base64'));
+const {normalizeReceiptCode,validateReceipt,readReceiptLink}=await import('data:text/javascript;base64,'+Buffer.from(readFileSync(new URL('./receipt-core.js',import.meta.url))).toString('base64'));
 const code='0123456789abcdef0123456789abcdef';
 assert.equal(normalizeReceiptCode(' B3 - 01234567 - 89ABCDEF - 01234567 - 89ABCDEF\n'),code);
 assert.equal(normalizeReceiptCode('B3-'+code),code);assert.equal(normalizeReceiptCode(code),code);
@@ -9,3 +9,16 @@ assert.throws(()=>validateReceipt({ok:true,title:'bad',items:[{giftUrl:'javascri
 assert.throws(()=>validateReceipt({ok:true,title:'bad',items:[{giftUrl:'https://booth.pm/gifts/a',productUrl:'https://evil.test'}]}));
 assert.equal(validateReceipt({ok:true,title:'pack',items:[{name:'A',giftUrl:'https://booth.pm/gifts/a'},{name:'B',giftUrl:'https://booth.pm/gifts/b'}]}).items.length,2);
 console.log('Receipt client: case/space/prefix normalization, prefix-free b3 code, unsafe URLs and two-item rendering data passed.');
+
+const base='https://watbox.net/bingo_3/receive/';
+const formatted='B3-01234567-89abcdef-01234567-89abcdef';
+assert.deepEqual(readReceiptLink(base+'#code='+formatted),{provided:true,code:formatted,cleanUrl:base});
+assert.equal(readReceiptLink(base+'#code='+encodeURIComponent(' B3 - 01234567 - 89ABCDEF - 01234567 - 89ABCDEF ')).code,formatted);
+assert.deepEqual(readReceiptLink(base+'?code='+formatted+'&from=world#help'),{provided:true,code:formatted,cleanUrl:base+'?from=world#help'});
+assert.equal(readReceiptLink(base+'#code=bad').code,'');
+assert.equal(readReceiptLink(base+'#code=').code,'');
+assert.equal(readReceiptLink(base+'?code='+code+'#code='+ 'f'.repeat(32)).code,'');
+assert.equal(readReceiptLink(base+'#code='+code+'&code='+code).code,formatted);
+assert.equal(readReceiptLink(base+'#help').provided,false);
+assert.equal(readReceiptLink(base+'#help').cleanUrl,base+'#help');
+console.log('Receipt link: Unity fragment, encoded code, query compatibility, secret removal and invalid/conflicting codes passed.');

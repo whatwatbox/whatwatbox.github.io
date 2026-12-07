@@ -1,6 +1,16 @@
-import {normalizeReceiptCode,validateReceipt} from './receipt-core.js?v=20261104-debug1';
+import {normalizeReceiptCode,validateReceipt,readReceiptLink} from './receipt-core.js?v=20261208-prefill';
 const $=id=>document.getElementById(id);let config={},busy=false;
 function status(text,error=false){$('receipt-status').textContent=text;$('receipt-status').classList.toggle('receipt-error',error);}
+
+const receiptLink=readReceiptLink(location.href);
+if(receiptLink.provided){
+  history.replaceState(null,'',receiptLink.cleanUrl);
+  if(receiptLink.code)$('receipt-code').value=receiptLink.code;
+}
+function readyStatus(){
+  if(receiptLink.provided&&!receiptLink.code)status('URLの受取コードを確認できませんでした。コードを直接入力してください。',true);
+  else status(receiptLink.code?'受取コードを入力しました。「景品を表示」を押してください。':'');
+}
 
 function link(text,url){const a=document.createElement('a');a.textContent=text;a.href=url;a.target='_blank';a.rel='noopener noreferrer';a.referrerPolicy='no-referrer';return a;}
 function show(result){
@@ -26,4 +36,4 @@ $('receipt-form').addEventListener('submit',async event=>{
   }catch(error){status(error.name==='TimeoutError'?'確認に時間がかかっています。再度お試しください。':error.message,true);}finally{busy=false;$('receipt-submit').disabled=config.enabled!==true;}
 });
 $('receipt-reset').onclick=()=>{$('receipt-result').hidden=true;$('receipt-products').replaceChildren();$('receipt-code').value='';status('');$('receipt-code').focus();};
-fetch('./receive-config.json',{cache:'no-store'}).then(r=>{if(!r.ok)throw Error();return r.json();}).then(c=>{config=c;$('receipt-code').disabled=c.enabled!==true;$('receipt-submit').disabled=c.enabled!==true;if(c.enabled!==true)status('現在、景品の受け取りは停止しています。');else if(!config.endpoint)status('受け取りページは準備中です。');else status('');}).catch(()=>status('設定を読み込めませんでした。再読み込みしてください。',true));
+fetch('./receive-config.json',{cache:'no-store'}).then(r=>{if(!r.ok)throw Error();return r.json();}).then(c=>{config=c;$('receipt-code').disabled=c.enabled!==true;$('receipt-submit').disabled=c.enabled!==true;if(c.enabled!==true)status('現在、景品の受け取りは停止しています。');else if(!config.endpoint)status('受け取りページは準備中です。');else readyStatus();}).catch(()=>status('設定を読み込めませんでした。再読み込みしてください。',true));
