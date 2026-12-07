@@ -7,3 +7,13 @@ export function validateReceipt(data){
     return {name:String(item.name||'商品').slice(0,160),shop:String(item.shop||'').slice(0,120),giftUrl:item.giftUrl,productUrl:item.productUrl||''};
   })};
 }
+export function readReceiptLink(href){
+  const url=new URL(href),fragment=new URLSearchParams(url.hash.slice(1));
+  const codes=[...fragment.getAll('code'),...url.searchParams.getAll('code')];
+  const provided=codes.length>0;
+  if(fragment.has('code')){fragment.delete('code');url.hash=fragment.toString();}
+  if(url.searchParams.has('code'))url.searchParams.delete('code');
+  const normalized=codes.map(normalizeReceiptCode);
+  const valid=provided&&normalized.every(code=>/^[a-f0-9]{32}$/.test(code))&&new Set(normalized).size===1;
+  return {provided,code:valid?'B3-'+normalized[0].match(/.{8}/g).join('-'):'',cleanUrl:url.href};
+}
