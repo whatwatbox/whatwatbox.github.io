@@ -32,5 +32,13 @@ class CatalogPublishingTests(unittest.TestCase):
     def test_timestamp_does_not_trigger_republication(self):
         a,_=prepare(self.data(self.row()));data=self.data(self.row());data['updatedAt']='later';b,_=prepare(data)
         self.assertEqual(a['contentHash'],b['contentHash'])
+    def test_stable_prize_id_is_preserved_and_validated(self):
+        row=self.row();row['prizeId']='prize-1c54cedb-2b85-4401-8ef6-89fd95706b13'
+        first,_=prepare(self.data(row));self.assertEqual(first['items'][0]['prizeId'],row['prizeId'])
+        row['id']='p-'+'b'*20
+        moved,_=prepare(self.data(row));self.assertEqual(moved['items'][0]['prizeId'],first['items'][0]['prizeId'])
+        for value in ('B3-private', '../other', 123):
+            row['prizeId']=value
+            with self.assertRaises(ValueError):prepare(self.data(row))
 
 if __name__=='__main__':unittest.main()

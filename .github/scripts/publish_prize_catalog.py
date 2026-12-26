@@ -34,10 +34,13 @@ def prepare(data):
         if not re.fullmatch(r'p-[a-f0-9]{20}', key) or key in seen:
             raise ValueError('Invalid public image key')
         seen.add(key)
+        prize_id = row.get('prizeId', '')
+        if not isinstance(prize_id, str) or (prize_id and not re.fullmatch(r'prize-[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}', prize_id)):
+            raise ValueError('Invalid stable prize ID')
         item = {k: public_text(row.get(k, '')) for k in ('name', 'award', 'shop', 'provider', 'category', 'platform')}
         if row.get('kind') not in ('single', 'pack'):
             raise ValueError('Invalid kind')
-        item.update(id=key, kind=row['kind'], productUrl=product_url(row.get('productUrl', '')), thumbnailUrl='')
+        item.update(id=key, prizeId=prize_id, kind=row['kind'], productUrl=product_url(row.get('productUrl', '')), thumbnailUrl='')
         products = row.get('products', [])
         if not isinstance(products, list) or len(products) > 10:
             raise ValueError('Invalid pack')

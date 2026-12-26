@@ -6,16 +6,23 @@ const receiptCore=readFileSync(new URL('../receipt-core.js',import.meta.url),'ut
 const debugCore=readFileSync(new URL('./debug-core.js',import.meta.url),'utf8').replace(/^import[^\n]+\n/,'').replaceAll('export ','');
 const app=readFileSync(new URL('./debug.js',import.meta.url),'utf8').replace(/^import[^\n]+\n/gm,'');
 const publicId=row=>'p-'+createHash('sha256').update('98270423:'+row).digest('hex').slice(0,20);
-const code=row=>'B3-deb60000-05db7cd7-'+row.toString(16).padStart(8,'0')+'-00000000';
-const data={ok:true,v:1,items:Array.from({length:19},(_,i)=>({id:publicId(i+2),name:'商品'+i,provider:'提供者',thumbnailUrl:'https://watbox.net/bingo_3/catalog/media/'+publicId(i+2)+'-'+ 'a'.repeat(20)+'.jpg',productUrl:'https://shop.booth.pm/items/123',giftUrl:'SECRET'}))};
+const prizeId=n=>'prize-'+n.toString(16).padStart(8,'0')+'-1111-4222-8333-444444444444';
+const code=n=>'B3-deb60003-'+n.toString(16).padStart(8,'0')+'-11114222-83334444';
+const data={ok:true,v:1,items:Array.from({length:19},(_,i)=>({id:publicId(i+2),prizeId:prizeId(i+2),name:'商品'+i,provider:'提供者',thumbnailUrl:'https://watbox.net/bingo_3/catalog/media/'+publicId(i+2)+'-'+ 'a'.repeat(20)+'.jpg',productUrl:'https://shop.booth.pm/items/123',giftUrl:'SECRET'}))};
 const scope=vm.createContext({URL,URLSearchParams,crypto:webcrypto,TextEncoder,Uint8Array});new vm.Script(receiptCore+'\n'+debugCore).runInContext(scope);
 for(let row=2;row<=20;row++){const found=await scope.findDebugPrize(data,code(row));assert.equal(found.id,publicId(row));assert.match(found.name,/^【テスト】/);assert.ok(!JSON.stringify(found).includes('SECRET'));}
 await assert.rejects(scope.findDebugPrize(data,'B3-01234567-89abcdef-01234567-89abcdef'),/本番コード/);
 await assert.rejects(scope.findDebugPrize(data,'B3-deb60000-9024e910-d0ab4c08-8767db1b'),/旧テストコード/);
+await assert.rejects(scope.findDebugPrize(data,'B3-deb60000-05db7cd7-0000000c-00000000'),/旧テストコード/);
+assert.equal(scope.debugCodeForPrizeId('prize-1c54cedb-2b85-4401-8ef6-89fd95706b13'),'B3-deb60003-1c54cedb-2b854401-8ef689fd');
 await assert.rejects(scope.findDebugPrize(data,code(99)),/公開一覧/);
 const updated=JSON.parse(JSON.stringify(data));updated.items[0].name='修正した景品';assert.equal((await scope.findDebugPrize(updated,code(2))).name,'【テスト】修正した景品');
-updated.items.push({id:publicId(99),name:'新規投稿',products:[]});assert.equal((await scope.findDebugPrize(updated,code(99))).name,'【テスト】新規投稿');
+updated.items.push({id:publicId(99),prizeId:prizeId(99),name:'新規投稿',products:[]});assert.equal((await scope.findDebugPrize(updated,code(99))).name,'【テスト】新規投稿');
 updated.items=updated.items.filter(p=>p.id!==publicId(2));await assert.rejects(scope.findDebugPrize(updated,code(2)),/公開一覧/);
+const moved=JSON.parse(JSON.stringify(data));moved.items.reverse();moved.items.forEach((p,i)=>p.id=publicId(i+500));assert.equal((await scope.findDebugPrize(moved,code(12))).name,'【テスト】商品10');
+const ambiguous=JSON.parse(JSON.stringify(data));ambiguous.items.push({...ambiguous.items[0],id:publicId(777)});await assert.rejects(scope.findDebugPrize(ambiguous,code(2)),/重複/);
+const collision=JSON.parse(JSON.stringify(data));collision.items.push({...collision.items[0],id:publicId(888),prizeId:prizeId(2).slice(0,-1)+'5'});await assert.rejects(scope.findDebugPrize(collision,code(2)),/重複/);
+const unbound=JSON.parse(JSON.stringify(data));unbound.items.forEach(p=>delete p.prizeId);await assert.rejects(scope.findDebugPrize(unbound,code(2)),/景品ID/);
 const elements=new Map(),requests=[],rewrites=[];
 const element=id=>{if(!elements.has(id))elements.set(id,{value:'',hidden:true,disabled:false,textContent:'',classList:{toggle(){}},addEventListener(type,fn){this[type]=fn;},replaceChildren(){},append(){}});return elements.get(id);};
 const context=vm.createContext({URL,URLSearchParams,crypto:webcrypto,TextEncoder,Uint8Array,document:{getElementById:element,createElement:()=>({append(){}})},location:{href:'https://watbox.net/bingo_3/receive/debug/#code='+code(2)},history:{replaceState(a,b,url){rewrites.push(url);}},fetch:async(url)=>{requests.push(url);return {ok:true,json:async()=>data};}});
@@ -25,4 +32,4 @@ await element('debug-form').submit({preventDefault(){}});assert.equal(element('d
 element('debug-redeem').onclick();assert.match(element('debug-status').textContent,/完了/);assert.equal(element('debug-redeem').disabled,true);
 element('debug-code').value='B3-01234567-89abcdef-01234567-89abcdef';await element('debug-form').submit({preventDefault(){}});assert.equal(element('debug-result').hidden,true);assert.match(element('debug-status').textContent,/本番コード/);
 assert.deepEqual(requests,['https://watbox.net/bingo_3/catalog/public-catalog.json']);
-console.log('Debug live receipts: 19 mappings, updates/additions/removals, stable codes, real/legacy rejection, prefill, completion and no GAS calls passed.');
+console.log('Debug receipts v3: prize-ID matching survives row changes; duplicate/colliding IDs and old row-based codes fail closed; prefill, completion and no GAS calls passed.');
