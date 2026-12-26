@@ -1,0 +1,27 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {receptionState, watchReception} from './reception.js';
+
+const config = {accepting: true, closesAt: '2026-12-26T23:59:00+09:00', periodText: '受付締切：2026年12月26日 23:59（日本時間）'};
+const deadline = Date.parse(config.closesAt);
+
+test('uses the same Japanese-time boundary as Google Forms', () => {
+  assert.equal(receptionState(config, deadline - 1), 'open');
+  assert.equal(receptionState(config, Date.parse('2026-12-26T14:59:00Z')), 'closed');
+  assert.equal(receptionState(config, deadline + 1), 'closed');
+  assert.equal(receptionState({...config, accepting: false}, deadline - 1), 'preparing');
+  assert.equal(receptionState({...config, accepting: false}, deadline), 'closed');
+});
+
+test('updates an already open page without reloading', () => {
+  const nodes = Object.fromEntries(['status', 'message', 'period'].map(key => [key, [{textContent: ''}, {textContent: ''}]]));
+  const root = {querySelectorAll: selector => nodes[selector.match(/reception-(\w+)/)[1]]};
+  let now = deadline - 1, tick, cancelled;
+  const stop = watchReception(config, {root, now: () => now, schedule: fn => {tick = fn; return 42;}, cancel: id => {cancelled = id;}});
+  assert.ok(nodes.status.every(node => node.textContent === '受付中'));
+  now = deadline; tick();
+  assert.ok(nodes.status.every(node => node.textContent === '受付終了'));
+  assert.ok(nodes.message.every(node => node.textContent === '景品の投稿受付は終了しました。'));
+  assert.ok(nodes.period.every(node => node.textContent === config.periodText));
+  stop(); assert.equal(cancelled, 42);
+});
