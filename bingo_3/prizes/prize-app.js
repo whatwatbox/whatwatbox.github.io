@@ -1,4 +1,4 @@
-import {watchReception,receptionState,receptionForPage} from './reception.js?v=20261227-emergency';
+import {watchReception,receptionState,receptionForPage,applyReceptionAccess} from './reception.js?v=20261227-expired-lock';
 import {createPosterSelection} from './poster-image.js?v=20261203-restore-preview';
 import {createSubmissionLifecycle,forgetSubmission} from './submission-client.js?v=20261203-new-submission';
 import {createPackEditor} from './pack-editor.js?v=20261106-gift-prefill';
@@ -291,12 +291,13 @@ async function init(){
     if(new URLSearchParams(location.search).has('invite')){const robots=document.createElement('meta');robots.name='robots';robots.content='noindex, nofollow';document.head.append(robots);}
     watchReception(config,{onChange:state=>{
       const open=state==='open';
+      applyReceptionAccess(document,state);
       document.body.classList.toggle('reception-closed',!open);
       $('open-google-form').disabled=!open||!!lifecycle?.isLocked();$('auto-sync').disabled=!open||!!lifecycle?.isLocked();
       if(open&&config.formUrl){$('form-external').href=config.formUrl;$('google-form-frame').src=config.formUrl+'?embedded=true';status('form-status','入力内容の確認後、Googleフォームへ進んでください。');}
       else{clearTimeout(syncTimer);++syncVersion;$('auto-sync').checked=false;$('google-form-frame').src='about:blank';$('form-external').removeAttribute('href');setFormBlocked(true,'景品の投稿受付は終了しました。');status('form-status',state==='closed'?'景品の投稿受付は終了しました。':'現在、投稿を受け付けていません。');}
     }});
-  }catch{status('form-status','設定を読み込めませんでした。再読み込みしてください。',true);}
+  }catch{applyReceptionAccess(document,'preparing');$('reception-notice').textContent='受付状況を確認できませんでした。入力・送信はできません。ページを再読み込みしてください。';status('form-status','設定を読み込めませんでした。再読み込みしてください。',true);}
   update();
   const params=new URLSearchParams(location.search);if(params.has('new')||params.has('restore')){forgetSubmission();if(params.has('restore')){document.querySelector('.submission-restore').open=true;$('restore-edit-id').focus();}params.delete('new');params.delete('restore');history.replaceState(null,'',location.pathname+(params.size?'?'+params.toString():'')+location.hash);}else lifecycle.resume();
 }

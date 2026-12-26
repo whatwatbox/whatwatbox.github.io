@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {receptionState, watchReception, receptionForPage} from './reception.js';
+import {receptionState, watchReception, receptionForPage, applyReceptionAccess} from './reception.js';
 
 const config = {accepting: true, closesAt: '2026-12-26T23:59:00+09:00', periodText: '受付締切：2026年12月26日 23:59（日本時間）'};
 const deadline = Date.parse(config.closesAt);
@@ -49,4 +49,36 @@ test('emergency URL closes at 15:00 while the earlier URL closes at 13:00', () =
   assert.equal(receptionState(emergency,Date.parse('2026-12-27T14:59:59.999+09:00')),'open');
   assert.equal(receptionState(emergency,Date.parse('2026-12-27T15:00:00+09:00')),'closed');
   assert.match(emergency.periodText,/12月27日 15:00/);
+});
+
+test('locks the entire workspace and explains why at the deadline', () => {
+  const workspace={setAttribute(key,value){this[key]=value;}};
+  const notice={hidden:true,textContent:''};
+  const nodes={};
+  const root={getElementById:id=>id==='submission-workspace'?workspace:notice,querySelectorAll:()=>[]};
+  let now=deadline-1,tick;
+  watchReception(config,{root,now:()=>now,schedule:fn=>{tick=fn;return 1;},onChange:state=>applyReceptionAccess(root,state)});
+  assert.equal(workspace.disabled,false);
+  assert.equal(workspace.inert,false);
+  assert.equal(notice.hidden,true);
+  now=deadline;tick();
+  assert.equal(workspace.disabled,true);
+  assert.equal(workspace.inert,true);
+  assert.equal(workspace['aria-disabled'],'true');
+  assert.equal(notice.hidden,false);
+  assert.match(notice.textContent,/受付期限は終了/);
+  assert.match(notice.textContent,/入力・修正、画像編集、フォームへの送信はできません/);
+});
+
+test('individual and emergency pages stay editable only until their own deadlines', () => {
+  for(const [invite,close] of [['ef72b809cb6c4e8c964f274a37cf5ead','13:00'],['7072e1f463304216a14065ee7568cc2d','15:00']]){
+    const page=receptionForPage(config,'?invite='+invite);
+    const end=Date.parse('2026-12-27T'+close+':00+09:00');
+    const workspace={setAttribute(){}};const notice={};
+    const root={getElementById:id=>id==='submission-workspace'?workspace:notice};
+    applyReceptionAccess(root,receptionState(page,end-1));
+    assert.equal(workspace.disabled,false);assert.equal(notice.hidden,true);
+    applyReceptionAccess(root,receptionState(page,end));
+    assert.equal(workspace.disabled,true);assert.equal(workspace.inert,true);assert.equal(notice.hidden,false);
+  }
 });
