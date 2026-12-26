@@ -1,4 +1,4 @@
-import {watchReception,receptionState,receptionForPage} from './reception.js?v=20261226-invite';
+import {watchReception,receptionState,receptionForPage} from './reception.js?v=20261227-emergency';
 import {createPosterSelection} from './poster-image.js?v=20261203-restore-preview';
 import {createSubmissionLifecycle,forgetSubmission} from './submission-client.js?v=20261203-new-submission';
 import {createPackEditor} from './pack-editor.js?v=20261106-gift-prefill';
