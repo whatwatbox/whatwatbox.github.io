@@ -20,7 +20,8 @@ function catalogBuild_(sheet,loadImage,now){
    var key=sheet.getSheetId()+':'+(index+2),imageId=String(internal.imageId||read('サムネ画像ID')||''),thumb='';
    try{thumb=loadImage(imageId,key,internal.draftId);}catch(_){} // Missing images do not hide otherwise valid prizes.
    if(!/^data:image\/jpeg;base64,[A-Za-z0-9+/]+={0,2}$/.test(thumb)||thumb.length>300000)thumb='';
-   items.push({id:'p-'+imageHash_(key).slice(0,20),name:title,award:catalogSafeText_(read('賞の名前'),60),shop:catalogSafeText_(read('景品元名'),120),provider:catalogSafeText_(read('応募者名'),100),category:categories.indexOf(read('タグ1'))>=0?read('タグ1'):'その他',platform:platforms.indexOf(read('タグ2'))>=0?read('タグ2'):'その他',kind:pack?'pack':'single',productUrl:productUrl,products:products,thumbnail:thumb});
+   var prizeId=String(read('景品ID（Unity連携・自動）')||'').trim();if(prizeId&&!/^prize-[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/.test(prizeId))throw Error('IDENTITY');
+   items.push({id:'p-'+imageHash_(key).slice(0,20),prizeId:prizeId,name:title,award:catalogSafeText_(read('賞の名前'),60),shop:catalogSafeText_(read('景品元名'),120),provider:catalogSafeText_(read('応募者名'),100),category:categories.indexOf(read('タグ1'))>=0?read('タグ1'):'その他',platform:platforms.indexOf(read('タグ2'))>=0?read('タグ2'):'その他',kind:pack?'pack':'single',productUrl:productUrl,products:products,thumbnail:thumb});
   }catch(_){} // Fail closed: malformed/private public fields are never exported.
  });
  return {ok:true,v:1,updatedAt:new Date(now).toISOString(),refreshSeconds:60,items:items.reverse()};

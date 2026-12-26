@@ -1,11 +1,12 @@
 import assert from 'node:assert/strict';import fs from 'node:fs';import vm from 'node:vm';import crypto from 'node:crypto';import {filterPrizes,safeProductUrl,safeThumbnailUrl} from './catalog-core.js';
-const headers=['投稿状態','一覧公開','景品名','内部情報','賞の名前','景品元名','応募者名','タグ1','タグ2','商品URL(任意)','メールアドレス','ギフトURL','修正用ID','受取コード'];
-const valid=['有効','','景品A','{}','A賞','お店','提供者','ギミック','Unity','https://shop.booth.pm/items/1','secret@example.com','https://booth.pm/gifts/secret','B3E-secret','B3-secret'];
+const headers=['投稿状態','一覧公開','景品名','内部情報','賞の名前','景品元名','応募者名','タグ1','タグ2','商品URL(任意)','メールアドレス','ギフトURL','修正用ID','受取コード','景品ID（Unity連携・自動）'];
+const valid=['有効','','景品A','{}','A賞','お店','提供者','ギミック','Unity','https://shop.booth.pm/items/1','secret@example.com','https://booth.pm/gifts/secret','B3E-secret','B3-secret','prize-1c54cedb-2b85-4401-8ef6-89fd95706b13'];
 const rows=[headers,valid,['差替済み',...valid.slice(1)],['有効','非公開',...valid.slice(2)],['要確認',...valid.slice(1)],['有効','','booth.pm/gifts/leak',...valid.slice(3)],['有効','','パック',JSON.stringify({packData:'pack'}),...valid.slice(4)]];
 const c={Date,JSON,Array,String,Error,imageHash_:s=>crypto.createHash('sha256').update(s).digest('hex'),receiptProduct_:s=>{const u=safeProductUrl(s);if(!u)throw Error();return u;},receiptPack_:()=>[{name:'同梱商品',shop:'店',url:'https://shop.booth.pm/items/2'}]};vm.createContext(c);vm.runInContext(fs.readFileSync(new URL('./catalog-service.gs',import.meta.url),'utf8'),c);
 const data=c.catalogBuild_({getDataRange:()=>({getValues:()=>rows}),getSheetId:()=>123},()=>{throw Error('missing');},0);
 assert.equal(data.items.length,2);assert.equal(data.items[0].kind,'pack');assert.equal(data.items[1].thumbnail,'');
 assert.equal(data.items[1].id.length,22);for(const secret of ['secret@example.com','/gifts/','B3E-','受取コード','内部情報'])assert.ok(!JSON.stringify(data).includes(secret));
+assert.equal(data.items[1].prizeId,valid[14]);
 assert.equal(filterPrizes(data.items,{category:'ギミック',platform:'Unity',kind:'pack',query:'同梱'}).length,1);assert.equal(filterPrizes(data.items,{query:'景品a'}).length,1);assert.equal(filterPrizes(data.items,{platform:'VRM'}).length,0);
 assert.equal(safeProductUrl('https://booth.pm/gifts/secret'),'');assert.equal(safeProductUrl('javascript:alert(1)'),'');assert.equal(safeProductUrl('https://evil.test/items/1'),'');assert.equal(safeProductUrl('https://shop.booth.pm/items/1?gift=x'),'');
 assert.throws(()=>c.catalogSafeText_('B3E-abcdef',100));assert.throws(()=>c.catalogSafeText_('B3-11111111-22222222-33333333-44444444',160));assert.throws(()=>c.catalogBuild_({getDataRange:()=>({getValues:()=>[headers,...Array(1001).fill(valid)]})},()=>'',0));

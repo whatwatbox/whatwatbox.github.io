@@ -1,5 +1,5 @@
 import {readReceiptLink} from '../receipt-core.js?v=20261208-prefill';
-import {findDebugPrize,PUBLIC_CATALOG_URL} from './debug-core.js?v=20261208-auto';
+import {findDebugPrize,PUBLIC_CATALOG_URL} from './debug-core.js?v=20261226-prize-id-v3';
 const $=id=>document.getElementById(id);let data;
 const note=(text,error=false)=>{$('debug-status').textContent=text;$('debug-status').classList.toggle('debug-error',error);};
 const initial=readReceiptLink(location.href);
