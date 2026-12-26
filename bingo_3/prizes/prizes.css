@@ -41,3 +41,5 @@
 .reception-closed #embedded-form,.reception-closed #embedded-form+p,.reception-closed .form-sync-bar,.reception-closed .submission-notice,.reception-closed #submission-jump,.reception-closed #submission-reminder-text{display:none}.reception-closed .submission-reminder::before{content:"受付終了。このページでは入力・編集・送信できません。"}
 
 .submission-workspace{border:0;padding:0;margin:0;min-width:0}.submission-workspace:disabled{opacity:.55}.reception-notice{padding:20px 24px;border:2px solid #f7c531;border-radius:10px;background:#fff1bb;color:#182b36;font-weight:700;line-height:1.8;margin:20px 0}.reception-notice[hidden]{display:none}
+
+.reception-contact{display:none;padding:20px 24px;margin:0 0 24px;border:1px solid var(--line);border-radius:10px;background:var(--soft)}.reception-closed .reception-contact{display:block}.reception-contact p{margin:0 0 12px}.reception-contact p:last-child{margin-bottom:0}.reception-contact .prize-button{display:inline-flex;align-items:center;text-decoration:none}.reception-contact .field-hint{font-weight:400}
