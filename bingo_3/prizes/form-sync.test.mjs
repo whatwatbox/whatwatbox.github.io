@@ -13,9 +13,10 @@ class Element{
 }
 const elements={},get=id=>elements[id]??=new Element();
 const deferred=()=>{let resolve,reject;const promise=new Promise((a,b)=>{resolve=a;reject=b;});return {promise,resolve,reject};};
-let upload=deferred(),prepare=deferred(),timeoutCallback,locked=false;
+let upload=deferred(),prepare=deferred(),timeoutCallback,locked=false,accepting=true;
 const context=vm.createContext({URL,Error,Promise,clearTimeout:()=>{timeoutCallback=null;},setTimeout:fn=>{timeoutCallback=fn;return 1;},buildPrefillUrl,validateGiftUrls,document:{fonts:{ready:Promise.resolve()}},$:get,
  config:{formUrl:'https://docs.google.com/forms/d/e/abc/viewform',entries:{giftUrls:'entry.1702448493',internalData:'entry.1',editId:'entry.2'}},
+ canSubmit:()=>accepting,
  lifecycle:{isLocked:()=>locked,prepare:()=>prepare.promise},uploadThumbnail:()=>upload.promise,
  editorSnapshot:()=>({kind:'single',values:{},items:[]}),encodeThumbnail:()=> 'data:image/jpeg;base64,/9j/2Q==',
  status(){},syncVersion:0,syncTimer:null,latestImageData:''});
@@ -45,3 +46,12 @@ upload=deferred();prepare=deferred();work=vm.runInContext('syncForm()',context);
 // Submission confirmation during upload must never re-enable a locked editor.
 upload=deferred();prepare=deferred();work=vm.runInContext('syncForm()',context);await tick();locked=true;upload.resolve('image');await work;assert.equal(get('google-form-frame').inert,true);assert.equal(get('open-google-form').disabled,true);assert.equal(get('auto-sync').disabled,true);
 console.log('Timeout retry and submission-confirmation race checks passed.');
+
+// Closing reception while uploading must not load a form or re-enable submission.
+locked=false;accepting=true;upload=deferred();prepare=deferred();
+work=vm.runInContext('syncForm()',context);await tick();
+const before=get('google-form-frame').src;accepting=false;vm.runInContext('++syncVersion',context);
+upload.resolve('image');await work;
+assert.equal(get('google-form-frame').src,before);
+await vm.runInContext('syncForm()',context);assert.equal(get('google-form-frame').src,before);
+console.log('Closed reception and in-flight cancellation checks passed.');

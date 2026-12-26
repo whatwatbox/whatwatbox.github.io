@@ -1,4 +1,4 @@
-import {watchReception} from './reception.js?v=20261225';
+import {watchReception,receptionState,receptionForPage} from './reception.js?v=20261226-invite';
 import {createPosterSelection} from './poster-image.js?v=20261203-restore-preview';
 import {createSubmissionLifecycle,forgetSubmission} from './submission-client.js?v=20261203-new-submission';
 import {createPackEditor} from './pack-editor.js?v=20261106-gift-prefill';
@@ -9,6 +9,8 @@ import {normalizeBoothUrl,parseProduct,buildPrefillUrl,createSummary,validateGif
 
 const $ = id => document.getElementById(id);
 const fields = {productUrl:'booth-url',productName:'product-name',shopName:'shop-name',providerName:'provider-name',contact:'provider-contact',awardName:'award-name',price:'reference-price',clusterId:'cluster-id',category:'product-category',platform:'product-platform',posterLink:'poster-link'};
+let receptionReady = false;
+const canSubmit = () => receptionReady && receptionState(config) === 'open';
 let config = {}, product = null, sourceVersion = 0, requestVersion = 0;
 const remoteImages=new Map();
 let imageSaved = false;
@@ -219,10 +221,10 @@ function loadPreparedForm(frame,url){
     frame.addEventListener('load',loaded,{once:true});frame.src=url;
   });
 }
-function queueSync(){if(lifecycle?.isLocked())return;clearTimeout(syncTimer);if($('auto-sync')?.checked)syncTimer=setTimeout(()=>syncForm(false),1200);}
+function queueSync(){if(!canSubmit()||lifecycle?.isLocked())return;clearTimeout(syncTimer);if($('auto-sync')?.checked)syncTimer=setTimeout(()=>syncForm(false),1200);}
 async function syncForm(scroll=false){
   clearTimeout(syncTimer);
-  if(!config.formUrl||lifecycle?.isLocked())return;
+  if(!canSubmit()||!config.formUrl||lifecycle?.isLocked())return;
   const version=++syncVersion;
   setFormBlocked(true);$('open-google-form').disabled=true;$('auto-sync').disabled=true;
   try{
@@ -253,7 +255,7 @@ async function syncForm(scroll=false){
     setFormBlocked(false);
     if(scroll)frame.scrollIntoView({behavior:'smooth',block:'start'});
   }catch(error){if(version!==syncVersion||lifecycle?.isLocked())return;status('image-data-status','画像の反映が完了していません。',true);status('form-status',error.message,true);setFormBlocked(true,'反映できませんでした。入力内容を確認し、もう一度「入力内容をフォームに反映」を押してください。');}
-  finally{if(version===syncVersion){$('open-google-form').disabled=!!lifecycle?.isLocked();$('auto-sync').disabled=!!lifecycle?.isLocked();}}
+  finally{if(version===syncVersion){$('open-google-form').disabled=!canSubmit()||!!lifecycle?.isLocked();$('auto-sync').disabled=!canSubmit()||!!lifecycle?.isLocked();}}
 }
 $('open-google-form').addEventListener('click',()=>{const {errors}=validation();if(!errors.length)syncForm(true);});
 $('auto-sync').addEventListener('change',()=>{if($('auto-sync').checked)syncForm(false);else{clearTimeout(syncTimer);++syncVersion;status('form-status','自動反映を停止しました。フォームの内容を確認して送信してください。');status('image-data-status','');}});
@@ -284,12 +286,18 @@ lifecycle=createSubmissionLifecycle({endpoint:()=>config.imageUploadEndpoint,
 });
 async function init(){
   try{
-    const response=await fetch('./prize-config.json',{cache:'no-store'});if(!response.ok)throw new Error();config=await response.json();uploadThumbnail=createThumbnailUploader({endpoint:config.imageUploadEndpoint});
+    const response=await fetch('./prize-config.json',{cache:'no-store'});if(!response.ok)throw new Error();config=receptionForPage(await response.json(),location.search);receptionReady=true;uploadThumbnail=createThumbnailUploader({endpoint:config.imageUploadEndpoint});
     $('period-text').textContent=config.periodText||'受付期間は、決まり次第ご案内します。';
-    watchReception(config);
-    if(config.formUrl){$('open-google-form').disabled=false;$('form-external').href=config.formUrl;$('google-form-frame').src=config.formUrl+'?embedded=true';status('form-status',config.accepting?'入力内容の確認後、Googleフォームへ進んでください。':'下のGoogleフォームに入力内容を反映し、確認後に送信してください。');}
+    if(new URLSearchParams(location.search).has('invite')){const robots=document.createElement('meta');robots.name='robots';robots.content='noindex, nofollow';document.head.append(robots);}
+    watchReception(config,{onChange:state=>{
+      const open=state==='open';
+      document.body.classList.toggle('reception-closed',!open);
+      $('open-google-form').disabled=!open||!!lifecycle?.isLocked();$('auto-sync').disabled=!open||!!lifecycle?.isLocked();
+      if(open&&config.formUrl){$('form-external').href=config.formUrl;$('google-form-frame').src=config.formUrl+'?embedded=true';status('form-status','入力内容の確認後、Googleフォームへ進んでください。');}
+      else{clearTimeout(syncTimer);++syncVersion;$('auto-sync').checked=false;$('google-form-frame').src='about:blank';$('form-external').removeAttribute('href');setFormBlocked(true,'景品の投稿受付は終了しました。');status('form-status',state==='closed'?'景品の投稿受付は終了しました。':'現在、投稿を受け付けていません。');}
+    }});
   }catch{status('form-status','設定を読み込めませんでした。再読み込みしてください。',true);}
   update();
-  const params=new URLSearchParams(location.search);if(params.has('new')||params.has('restore')){forgetSubmission();if(params.has('restore')){document.querySelector('.submission-restore').open=true;$('restore-edit-id').focus();}history.replaceState(null,'',location.pathname+location.hash);}else lifecycle.resume();
+  const params=new URLSearchParams(location.search);if(params.has('new')||params.has('restore')){forgetSubmission();if(params.has('restore')){document.querySelector('.submission-restore').open=true;$('restore-edit-id').focus();}params.delete('new');params.delete('restore');history.replaceState(null,'',location.pathname+(params.size?'?'+params.toString():'')+location.hash);}else lifecycle.resume();
 }
 init();

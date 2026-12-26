@@ -4,7 +4,14 @@ export function receptionState(config, now = Date.now()) {
   return config.accepting ? 'open' : 'preparing';
 }
 
-export function watchReception(config, {root = document, now = Date.now, schedule = setInterval, cancel = clearInterval} = {}) {
+// An individually shared URL, not an authentication boundary. Google Forms
+// independently stops all responses at the extended deadline.
+export function receptionForPage(config, search = '') {
+  const invited = new URLSearchParams(search).get('invite') === 'ef72b809cb6c4e8c964f274a37cf5ead';
+  return invited ? {...config, accepting: true, closesAt: '2026-12-27T13:00:00+09:00', periodText: '個別受付締切：2026年12月27日 13:00（日本時間）'} : config;
+}
+
+export function watchReception(config, {root = document, now = Date.now, schedule = setInterval, cancel = clearInterval, onChange = () => {}} = {}) {
   const labels = {open: '受付中', closed: '受付終了', preparing: '受付準備中'};
   const messages = {open: '景品の投稿はこちらから。', closed: '景品の投稿受付は終了しました。', preparing: '景品の投稿受付は準備中です。'};
   let previous;
@@ -15,6 +22,7 @@ export function watchReception(config, {root = document, now = Date.now, schedul
     root.querySelectorAll('[data-reception-status]').forEach(el => { el.textContent = labels[state]; });
     root.querySelectorAll('[data-reception-message]').forEach(el => { el.textContent = messages[state]; });
     root.querySelectorAll('[data-reception-period]').forEach(el => { el.textContent = config.periodText || ''; });
+    onChange(state);
   };
   update();
   const timer = schedule(update, 1000);
