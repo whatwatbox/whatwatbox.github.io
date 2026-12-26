@@ -38,3 +38,15 @@ test('only the individual URL extends the page, never the shared config', () => 
   assert.equal(config.closesAt,'2026-12-26T23:59:00+09:00');
   assert.match(extended.periodText,/12月27日 13:00/);
 });
+
+test('emergency URL closes at 15:00 while the earlier URL closes at 13:00', () => {
+  const emergency = receptionForPage(config,'?invite=7072e1f463304216a14065ee7568cc2d');
+  const individual = receptionForPage(config,'?invite=ef72b809cb6c4e8c964f274a37cf5ead');
+  const at13 = Date.parse('2026-12-27T13:00:00+09:00');
+  assert.equal(receptionState(config,at13),'closed');
+  assert.equal(receptionState(individual,at13),'closed');
+  assert.equal(receptionState(emergency,at13),'open');
+  assert.equal(receptionState(emergency,Date.parse('2026-12-27T14:59:59.999+09:00')),'open');
+  assert.equal(receptionState(emergency,Date.parse('2026-12-27T15:00:00+09:00')),'closed');
+  assert.match(emergency.periodText,/12月27日 15:00/);
+});
