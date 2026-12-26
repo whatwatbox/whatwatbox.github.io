@@ -13,6 +13,19 @@ export function receptionForPage(config, search = '') {
   return invited ? {...config, accepting: true, closesAt: '2026-12-27T13:00:00+09:00', periodText: '個別受付締切：2026年12月27日 13:00（日本時間）'} : config;
 }
 
+export function applyReceptionAccess(root, state) {
+  const open = state === 'open';
+  const workspace = root.getElementById('submission-workspace');
+  workspace.disabled = !open;
+  workspace.inert = !open;
+  workspace.setAttribute('aria-disabled', String(!open));
+  const notice = root.getElementById('reception-notice');
+  notice.hidden = open;
+  notice.textContent = state === 'closed'
+    ? 'このページの受付期限は終了しました。入力・修正、画像編集、フォームへの送信はできません。'
+    : '現在、投稿を受け付けていません。このページでは入力・編集・送信できません。';
+}
+
 export function watchReception(config, {root = document, now = Date.now, schedule = setInterval, cancel = clearInterval, onChange = () => {}} = {}) {
   const labels = {open: '受付中', closed: '受付終了', preparing: '受付準備中'};
   const messages = {open: '景品の投稿はこちらから。', closed: '景品の投稿受付は終了しました。', preparing: '景品の投稿受付は準備中です。'};

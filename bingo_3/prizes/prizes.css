@@ -38,4 +38,6 @@
 
 .poster-preview{display:block;width:min(100%,300px);height:auto;aspect-ratio:3/4;object-fit:contain;background:#101c24;box-sizing:border-box;margin:16px 0 24px;border:1px solid var(--line,#536774);border-radius:8px}.poster-preview[hidden]{display:none}
 
-.reception-closed #embedded-form,.reception-closed #embedded-form+p,.reception-closed .form-sync-bar,.reception-closed .submission-notice,.reception-closed #submission-jump,.reception-closed #submission-reminder-text{display:none}.reception-closed .submission-reminder::before{content:"景品の投稿受付は終了しました。"}
+.reception-closed #embedded-form,.reception-closed #embedded-form+p,.reception-closed .form-sync-bar,.reception-closed .submission-notice,.reception-closed #submission-jump,.reception-closed #submission-reminder-text{display:none}.reception-closed .submission-reminder::before{content:"受付終了。このページでは入力・編集・送信できません。"}
+
+.submission-workspace{border:0;padding:0;margin:0;min-width:0}.submission-workspace:disabled{opacity:.55}.reception-notice{padding:20px 24px;border:2px solid #f7c531;border-radius:10px;background:#fff1bb;color:#182b36;font-weight:700;line-height:1.8;margin:20px 0}.reception-notice[hidden]{display:none}
