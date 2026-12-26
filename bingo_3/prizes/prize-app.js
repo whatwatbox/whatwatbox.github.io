@@ -1,3 +1,4 @@
+import {watchReception} from './reception.js?v=20261225';
 import {createPosterSelection} from './poster-image.js?v=20261203-restore-preview';
 import {createSubmissionLifecycle,forgetSubmission} from './submission-client.js?v=20261203-new-submission';
 import {createPackEditor} from './pack-editor.js?v=20261106-gift-prefill';
@@ -285,7 +286,7 @@ async function init(){
   try{
     const response=await fetch('./prize-config.json',{cache:'no-store'});if(!response.ok)throw new Error();config=await response.json();uploadThumbnail=createThumbnailUploader({endpoint:config.imageUploadEndpoint});
     $('period-text').textContent=config.periodText||'受付期間は、決まり次第ご案内します。';
-    $('reception-status').textContent=config.accepting?'受付中':'受付準備中';
+    watchReception(config);
     if(config.formUrl){$('open-google-form').disabled=false;$('form-external').href=config.formUrl;$('google-form-frame').src=config.formUrl+'?embedded=true';status('form-status',config.accepting?'入力内容の確認後、Googleフォームへ進んでください。':'下のGoogleフォームに入力内容を反映し、確認後に送信してください。');}
   }catch{status('form-status','設定を読み込めませんでした。再読み込みしてください。',true);}
   update();
