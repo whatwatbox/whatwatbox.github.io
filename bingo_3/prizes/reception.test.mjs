@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {receptionState, watchReception} from './reception.js';
+import {receptionState, watchReception, receptionForPage} from './reception.js';
 
 const config = {accepting: true, closesAt: '2026-12-26T23:59:00+09:00', periodText: '受付締切：2026年12月26日 23:59（日本時間）'};
 const deadline = Date.parse(config.closesAt);
@@ -24,4 +24,17 @@ test('updates an already open page without reloading', () => {
   assert.ok(nodes.message.every(node => node.textContent === '景品の投稿受付は終了しました。'));
   assert.ok(nodes.period.every(node => node.textContent === config.periodText));
   stop(); assert.equal(cancelled, 42);
+});
+
+test('only the individual URL extends the page, never the shared config', () => {
+  const search='?invite=ef72b809cb6c4e8c964f274a37cf5ead';
+  const extended=receptionForPage(config,search);
+  const afterNormal=Date.parse('2026-12-27T00:00:00+09:00');
+  assert.equal(receptionState(receptionForPage(config),afterNormal),'closed');
+  assert.equal(receptionState(receptionForPage(config,'?invite=wrong'),afterNormal),'closed');
+  assert.equal(receptionState(extended,afterNormal),'open');
+  assert.equal(receptionState(extended,Date.parse('2026-12-27T12:59:59+09:00')),'open');
+  assert.equal(receptionState(extended,Date.parse('2026-12-27T13:00:00+09:00')),'closed');
+  assert.equal(config.closesAt,'2026-12-26T23:59:00+09:00');
+  assert.match(extended.periodText,/12月27日 13:00/);
 });
