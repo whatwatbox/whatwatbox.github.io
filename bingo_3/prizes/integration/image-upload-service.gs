@@ -436,20 +436,29 @@ function catalogBuild_(sheet,loadImage,now){
 }
 function catalogThumbnail_(id,key,draftId){var m=id.match(/^bingo-image:([a-f0-9-]{36})$/);if(!m)return '';var f=imageFile_(imageFolder_(),m[1]);if(!f)return '';var meta=JSON.parse(f.getDescription());if(meta.kind!=='bingo-thumbnail'||meta.state!=='claimed'||(meta.row!==key&&(!/^[a-f0-9]{32}$/.test(draftId||'')||meta.draftId!==draftId)))return '';var bytes=f.getBlob().getBytes();if(bytes.length>225000)return '';return 'data:image/jpeg;base64,'+Utilities.base64Encode(bytes);}
 function catalogFile_(){var files=imageFolder_().getFilesByName('public-catalog-v1.json');return files.hasNext()?files.next():null;}
-function catalogResponse_(){
- var lock=LockService.getScriptLock();
+function catalogResponse_(force){
+ var lock=LockService.getScriptLock(),lease='',props=PropertiesService.getScriptProperties();
  try{
-  var book=receiptBook_(),file=catalogFile_(),now=Date.now(); // Sharing check applies even to cached responses.
-  if(file&&now-file.getLastUpdated().getTime()<CATALOG_TTL_MS)return imageJson_(JSON.parse(file.getBlob().getDataAsString('UTF-8')));
-  if(!lock.tryLock(10000))return imageJson_({ok:false,code:'BUSY'});
-  file=catalogFile_();if(file&&now-file.getLastUpdated().getTime()<CATALOG_TTL_MS)return imageJson_(JSON.parse(file.getBlob().getDataAsString('UTF-8')));
+  var book=receiptBook_(),file=catalogFile_(),now=Date.now(); // Always verify private sharing, including cached responses.
+  var cached=function(){return file?imageJson_(JSON.parse(file.getBlob().getDataAsString('UTF-8'))):imageJson_({ok:false,code:'BUSY'});};
+  if(!force&&file&&now-file.getLastUpdated().getTime()<CATALOG_TTL_MS)return cached();
+  // Only coordinate builder ownership here. Receipt requests must not wait for image rendering.
+  if(!lock.tryLock(50))return cached();
+  try{
+   var current=JSON.parse(props.getProperty('CATALOG_BUILD_LEASE')||'{}');
+   if(current.until>now)return cached();
+   lease=Utilities.getUuid();props.setProperty('CATALOG_BUILD_LEASE',JSON.stringify({token:lease,until:now+180000}));
+  }finally{lock.releaseLock();}
   var data=catalogBuild_(catalogSource_(book),catalogThumbnail_,now),text=JSON.stringify(data);if(text.length>24000000)throw Error('LIMIT');
+  receiptBook_(); // Recheck sharing after the slow build, before publishing.
   if(file)file.setContent(text);else imageFolder_().createFile(Utilities.newBlob(text,'application/json','public-catalog-v1.json'));
   return imageJson_(data);
- }catch(_){return imageJson_({ok:false,code:'UNAVAILABLE'});}finally{try{lock.releaseLock();}catch(_){}}
+ }catch(_){return imageJson_({ok:false,code:'UNAVAILABLE'});}finally{
+  if(lease&&lock.tryLock(50)){try{var owned=JSON.parse(props.getProperty('CATALOG_BUILD_LEASE')||'{}');if(owned.token===lease)props.deleteProperty('CATALOG_BUILD_LEASE');}finally{lock.releaseLock();}}
+ }
 }
 function configurePrizeCatalog(){var sheet=catalogSource_(receiptBook_()),headers=sheet.getRange(1,1,1,sheet.getLastColumn()).getValues()[0];ensurePrizeColumn_(sheet,headers,'一覧公開');console.log('景品一覧を設定しました。有効な投稿は公開対象です。一覧公開を「非公開」にすると次回の更新で除外されます。');}
-function refreshPrizeCatalog(){var f=catalogFile_();if(f){var lock=LockService.getScriptLock();lock.waitLock(30000);try{var data=catalogBuild_(catalogSource_(receiptBook_()),catalogThumbnail_,Date.now()),text=JSON.stringify(data);if(text.length>24000000)throw Error('LIMIT');f.setContent(text);}finally{lock.releaseLock();}}else catalogResponse_();}
+function refreshPrizeCatalog(){return catalogResponse_(true);}
 
 // Lightweight visitor API. Image bytes are only downloaded by the Pages publisher.
 function catalogInfoResponse_(){

@@ -19,6 +19,7 @@ assert.equal(c.CATALOG_TTL_MS,60000);assert.equal(data.refreshSeconds,60);
 let content=JSON.stringify({ok:true,v:1,items:[],updatedAt:new Date().toISOString()}),updated=Date.now(),builds=0,privateSheet=true;
 const file={getLastUpdated:()=>new Date(updated),getBlob:()=>({getDataAsString:()=>content}),setContent:value=>{content=value;updated=Date.now();}};
 c.receiptBook_=()=>{if(!privateSheet)throw Error('restricted');return {};};c.catalogFile_=()=>file;c.imageJson_=x=>x;c.catalogSource_=()=>({});c.catalogBuild_=()=>{builds++;return {ok:true,v:1,items:[],refreshSeconds:60};};c.LockService={getScriptLock:()=>({tryLock:()=>true,releaseLock(){}})};
+const leaseProps={};c.PropertiesService={getScriptProperties:()=>({getProperty:k=>leaseProps[k],setProperty:(k,v)=>{leaseProps[k]=v;},deleteProperty:k=>{delete leaseProps[k];}})};c.Utilities={getUuid:()=>crypto.randomUUID()};
 assert.equal(c.catalogResponse_().ok,true);assert.equal(builds,0);
 updated=Date.now()-60001;assert.equal(c.catalogResponse_().ok,true);assert.equal(builds,1);assert.equal(c.catalogResponse_().ok,true);assert.equal(builds,1);
 privateSheet=false;assert.equal(c.catalogResponse_().code,'UNAVAILABLE');assert.equal(builds,1);
