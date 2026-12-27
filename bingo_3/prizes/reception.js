@@ -8,7 +8,7 @@ export function receptionState(config, now = Date.now()) {
 // independently stops all responses at the extended deadline.
 export function receptionForPage(config, search = '') {
   const invite = new URLSearchParams(search).get('invite');
-  if (invite === 'b7c0bca125c642d2a2154ac1ed313482') return {...config, accepting: true, closesAt: '2026-12-27T18:00:00+09:00', periodText: '個別受付締切：2026年12月27日 18:00（日本時間）'};
+  if (invite === 'b7c0bca125c642d2a2154ac1ed313482') return {...config, accepting: true, closesAt: '2026-12-27T19:00:00+09:00', periodText: '個別受付締切：2026年12月27日 19:00（日本時間）'};
   if (invite === '7072e1f463304216a14065ee7568cc2d') return {...config, accepting: true, closesAt: '2026-12-27T15:00:00+09:00', periodText: '緊急受付締切：2026年12月27日 15:00（日本時間）'};
   const invited = invite === 'ef72b809cb6c4e8c964f274a37cf5ead';
   return invited ? {...config, accepting: true, closesAt: '2026-12-27T13:00:00+09:00', periodText: '個別受付締切：2026年12月27日 13:00（日本時間）'} : config;
