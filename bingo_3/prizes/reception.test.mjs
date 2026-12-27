@@ -82,3 +82,18 @@ test('individual and emergency pages stay editable only until their own deadline
     assert.equal(workspace.disabled,true);assert.equal(workspace.inert,true);assert.equal(notice.hidden,false);
   }
 });
+
+test('18:00 URL keeps older deadlines unchanged and locks at its own deadline', () => {
+  const late=receptionForPage(config,'?invite=b7c0bca125c642d2a2154ac1ed313482');
+  const at15=Date.parse('2026-12-27T15:00:00+09:00');
+  assert.equal(receptionState(receptionForPage(config,'?invite=7072e1f463304216a14065ee7568cc2d'),at15),'closed');
+  assert.equal(receptionState(receptionForPage(config,'?invite=ef72b809cb6c4e8c964f274a37cf5ead'),at15),'closed');
+  assert.equal(receptionState(config,at15),'closed');
+  assert.equal(receptionState(late,at15),'open');
+  assert.equal(receptionState(late,Date.parse('2026-12-27T17:59:59.999+09:00')),'open');
+  assert.equal(receptionState(late,Date.parse('2026-12-27T18:00:00+09:00')),'closed');
+  const workspace={setAttribute(){}};const notice={};
+  applyReceptionAccess({getElementById:id=>id==='submission-workspace'?workspace:notice},receptionState(late,Date.parse('2026-12-27T18:00:00+09:00')));
+  assert.equal(workspace.disabled,true);assert.equal(workspace.inert,true);assert.equal(notice.hidden,false);
+  assert.match(late.periodText,/12月27日 18:00/);
+});
